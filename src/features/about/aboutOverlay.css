@@ -1,0 +1,545 @@
+/* =========================================================
+   ABOUT PREGAME — 2D LEATHER + TRANSLUCENT GLASS OVERLAY
+   100% 2D DOM + CSS, Zero WebGL / R3F / Canvas / Shaders
+   Supplied natural red leather texture + translucent smoked glass
+   ========================================================= */
+
+/* Backdrop container: fixed full viewport with natural red leather texture.
+   Desktop: landscape-oriented red leather, no heavy black darkening overlays. */
+.about-overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #2b060a;
+  background-image: url('/assets/textures/red-leather-landscape.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0s 220ms;
+  padding: 32px 24px;
+}
+
+.about-overlay-backdrop--open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0s 0s;
+}
+
+/* Mobile / Portrait viewports: uses the SAME supplied image in its original PORTRAIT orientation */
+@media (max-width: 768px), (orientation: portrait) {
+  .about-overlay-backdrop {
+    background-image: url('/assets/textures/red-leather.jpg');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    padding: 16px 12px;
+  }
+}
+
+/* Editorial window container: Desktop ~80-88vh height, ~70-80vw width
+   Visibly translucent smoked glass — red leather subtly visible through */
+.about-editorial-window {
+  position: relative;
+  width: clamp(340px, 74vw, 1040px);
+  height: clamp(520px, 84vh, 880px);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(14, 10, 13, 0.52);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.4);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.55),
+    0 8px 24px -4px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  transform: translateY(12px) scale(0.988);
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  color: #f5f5f5;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.about-overlay-backdrop--open .about-editorial-window {
+  transform: translateY(0) scale(1);
+}
+
+/* =========================================================
+   TOP BAR (FIXED WHILE CONTENT SCROLLS)
+   Translucent smoked glass matching window
+   ========================================================= */
+
+.about-top-bar {
+  flex-shrink: 0;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  background: rgba(14, 10, 13, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  z-index: 10;
+  user-select: none;
+}
+
+.about-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.about-brand-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #e10600;
+  box-shadow: 0 0 8px #e10600;
+  display: inline-block;
+}
+
+.about-close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 8px 16px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 180ms ease;
+}
+
+.about-close-btn:hover {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.about-close-btn:active {
+  transform: scale(0.96);
+}
+
+/* =========================================================
+   SCROLLABLE EDITORIAL CONTENT AREA
+   Pure native browser scrolling, overflow-y: auto
+   Zero JS scroll math, zero rAF loops, buttery smooth
+   ========================================================= */
+
+.about-editorial-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  padding: 56px 48px 72px;
+}
+
+/* Custom sleek transparent scrollbar */
+.about-editorial-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.about-editorial-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.about-editorial-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+}
+
+.about-editorial-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(225, 6, 0, 0.65);
+}
+
+/* Centralized editorial reading column */
+.about-editorial-content {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* Section Containers */
+.about-section {
+  position: relative;
+}
+
+/* Section Title */
+.about-section-title {
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 26px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.about-lightning {
+  color: #ff2a22;
+  display: inline-block;
+}
+
+/* Subtle Hairline Dividers */
+.about-divider {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(225, 6, 0, 0.45) 0%, rgba(255, 255, 255, 0.12) 40%, rgba(255, 255, 255, 0.02) 100%);
+  margin: 54px 0 46px;
+}
+
+/* Editorial Body Text */
+.about-body-text {
+  font-size: clamp(1.025rem, 1.25vw, 1.125rem);
+  line-height: 1.8;
+  color: rgba(245, 245, 245, 0.85);
+  margin: 0 0 16px;
+  font-weight: 400;
+}
+
+.about-body-text--emphasis {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+/* Round / Sub-Section Container */
+.about-round-block {
+  position: relative;
+  margin-top: 36px;
+}
+
+/* Round Titles: 01 ⚡ THE 100 DARES, 02 🔥 THE CHAOS AUDITION, 03 🏠 THE PREGAME VILLA */
+.about-round-title {
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Important statements with visual emphasis */
+.about-statement-highlight {
+  display: inline-block;
+  font-size: clamp(1.025rem, 1.4vw, 1.18rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  border-left: 3px solid #e10600;
+  padding: 8px 16px;
+  margin: 16px 0 20px;
+  background: rgba(225, 6, 0, 0.08);
+  border-radius: 0 6px 6px 0;
+}
+
+/* Editorial down-arrow spacer */
+.about-arrow-separator {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 34px 0 28px;
+  font-size: 1.65rem;
+  color: #e10600;
+  opacity: 0.85;
+  user-select: none;
+}
+
+/* Villa rapid-fire list (Music, Games, Challenges...) */
+.about-list-pulse {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 18px 0;
+  padding-left: 4px;
+}
+
+.about-list-item {
+  font-size: clamp(1.05rem, 1.25vw, 1.15rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* =========================================================
+   THE JOURNEY SECTION (PURE 2D EDITORIAL TIMELINE)
+   Progression:
+   100 DARES -> ↓ -> CHAOS AUDITION -> ↓ -> PREGAME VILLA -> ↓ -> ₹10,00,000 / ONE WINNER.
+   ========================================================= */
+
+.about-journey-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 32px 0 10px;
+  width: 100%;
+}
+
+.about-journey-step {
+  width: 100%;
+  max-width: 520px;
+  text-align: center;
+  padding: 22px 28px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  transition: border-color 200ms ease, background-color 200ms ease;
+}
+
+.about-journey-step:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.about-journey-heading {
+  font-size: clamp(1.2rem, 1.8vw, 1.45rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 6px;
+}
+
+.about-journey-subtext {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: rgba(245, 245, 245, 0.7);
+  margin: 0;
+}
+
+.about-journey-step--final {
+  background: rgba(225, 6, 0, 0.12);
+  border: 1px solid rgba(225, 6, 0, 0.35);
+  box-shadow: 0 10px 25px -8px rgba(225, 6, 0, 0.2);
+}
+
+.about-journey-prize {
+  font-size: clamp(1.5rem, 2.5vw, 1.9rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ff332a;
+  margin: 0 0 4px;
+}
+
+.about-journey-winner {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0;
+}
+
+.about-journey-arrow {
+  padding: 16px 0;
+  font-size: 1.5rem;
+  color: #e10600;
+  opacity: 0.85;
+  user-select: none;
+}
+
+/* =========================================================
+   READY TO PLAY / FINAL CTA SECTION
+   ========================================================= */
+
+.about-cta-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 10px 0 20px;
+}
+
+.about-cta-button {
+  margin: 32px 0 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 48px;
+  background: linear-gradient(135deg, #e10600 0%, #b80500 100%);
+  color: #ffffff;
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 10px 30px -4px rgba(225, 6, 0, 0.48),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              box-shadow 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              background 200ms;
+}
+
+.about-cta-button:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #ff1a12 0%, #cc0600 100%);
+  box-shadow:
+    0 14px 38px -4px rgba(225, 6, 0, 0.65),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.about-cta-button:active {
+  transform: translateY(0);
+}
+
+.about-footer-manifesto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 24px;
+}
+
+.about-footer-line {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.about-footer-welcome {
+  font-size: clamp(1.2rem, 1.8vw, 1.45rem);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin-top: 12px;
+}
+
+/* =========================================================
+   RESPONSIVE DESIGN (MOBILE & TABLET)
+   ========================================================= */
+
+@media (max-width: 768px) {
+  .about-editorial-window {
+    width: 92vw;
+    height: 90vh;
+    height: 90dvh;
+    max-height: 92vh;
+    border-radius: 16px;
+    background: rgba(14, 10, 13, 0.58);
+  }
+
+  .about-top-bar {
+    height: 58px;
+    padding: 0 18px;
+    background: rgba(14, 10, 13, 0.68);
+  }
+
+  .about-brand {
+    font-size: 0.82rem;
+    letter-spacing: 0.18em;
+  }
+
+  .about-close-btn {
+    padding: 6px 12px;
+    font-size: 0.72rem;
+  }
+
+  .about-editorial-scroll {
+    padding: 32px 20px 54px;
+  }
+
+  .about-section-title {
+    font-size: 1.85rem;
+    margin-bottom: 20px;
+  }
+
+  .about-body-text {
+    font-size: 1rem;
+    line-height: 1.7;
+    margin-bottom: 14px;
+  }
+
+  .about-round-title {
+    font-size: 1.25rem;
+  }
+
+  .about-statement-highlight {
+    font-size: 0.98rem;
+    padding: 8px 12px;
+    margin: 14px 0 18px;
+  }
+
+  .about-divider {
+    margin: 40px 0 34px;
+  }
+
+  .about-arrow-separator {
+    padding: 24px 0 20px;
+    font-size: 1.4rem;
+  }
+
+  .about-journey-step {
+    padding: 18px 20px;
+  }
+
+  .about-journey-heading {
+    font-size: 1.15rem;
+  }
+
+  .about-journey-prize {
+    font-size: 1.45rem;
+  }
+
+  .about-journey-winner {
+    font-size: 1.05rem;
+  }
+
+  .about-cta-button {
+    width: 100%;
+    max-width: 340px;
+    padding: 16px 28px;
+    font-size: 0.98rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .about-editorial-window {
+    width: 94vw;
+    height: 92vh;
+    height: 92dvh;
+  }
+
+  .about-editorial-scroll {
+    padding: 24px 16px 44px;
+  }
+
+  .about-section-title {
+    font-size: 1.65rem;
+  }
+}

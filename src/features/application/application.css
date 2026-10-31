@@ -1,0 +1,1351 @@
+/* =========================================================
+   PREGAME APPLICATION FORM — 2D LEATHER + TRANSLUCENT GLASS
+   Visually aligned with the About PREGAME Design System:
+   - Natural red leather background (landscape desktop, portrait mobile)
+   - Translucent dark burgundy/black smoked glass panel (blur: 9px)
+   - Pinned top header bar with PREGAME brand & × CLOSE
+   - Clean editorial typography, breathing room & restrained crimson accents
+   - 100% lightweight 2D, zero WebGL / Canvas / heavy JS scroll
+   ========================================================= */
+
+/* =========================================================
+   TOP-LEVEL VIEWPORT BACKDROP
+   Fixed full viewport with natural red leather texture.
+   Desktop: landscape-oriented red leather, no heavy black darkening.
+   ========================================================= */
+
+.application-page-wrapper {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 99990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #2b060a;
+  background-image: url('/assets/textures/red-leather-landscape.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  padding: 32px 24px;
+  overflow: hidden;
+  box-sizing: border-box;
+  color: #f5f5f5;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0s 220ms;
+  pointer-events: none;
+}
+
+.application-page-wrapper--open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0s 0s;
+  pointer-events: auto;
+}
+
+/* Mobile / Portrait viewports: uses the SAME supplied image in its original PORTRAIT orientation */
+@media (max-width: 768px), (orientation: portrait) {
+  .application-page-wrapper {
+    background-image: url('/assets/textures/red-leather.jpg');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    padding: 16px 12px;
+  }
+}
+
+/* =========================================================
+   ONE LARGE TRANSLUCENT SMOKED GLASS APPLICATION PANEL
+   Matches the exact About PREGAME window:
+   - Translucent dark smoked surface (alpha 0.52)
+   - Controlled backdrop blur (9px)
+   - Subtle edge highlights & soft depth shadows
+   ========================================================= */
+
+.application-glass-panel {
+  position: relative;
+  width: clamp(340px, 74vw, 1040px);
+  height: clamp(520px, 84vh, 880px);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(14, 10, 13, 0.52);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.4);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.55),
+    0 8px 24px -4px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  transform: translateY(12px) scale(0.988);
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  color: #f5f5f5;
+  box-sizing: border-box;
+}
+
+.application-page-wrapper--open .application-glass-panel {
+  transform: translateY(0) scale(1);
+}
+
+/* =========================================================
+   TOP HEADER BAR (PINNED WHILE CONTENT SCROLLS)
+   Matches About PREGAME top bar:
+   Left: PREGAME brand + red dot
+   Right: × CLOSE button (preserving return to Scene 01)
+   ========================================================= */
+
+.application-top-bar {
+  flex-shrink: 0;
+  height: 64px;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  background: rgba(14, 10, 13, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  z-index: 10;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.application-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.application-brand-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #e10600;
+  box-shadow: 0 0 8px #e10600;
+  display: inline-block;
+}
+
+.application-close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 8px 16px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 180ms ease;
+  font-family: inherit;
+}
+
+.application-close-btn:hover {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.application-close-btn:active {
+  transform: scale(0.96);
+}
+
+/* =========================================================
+   SCROLLABLE FORM CONTENT AREA
+   Pure native browser scrolling (overflow-y: auto)
+   Zero custom heavy JS engines, smooth transparent scrollbar
+   ========================================================= */
+
+.application-editorial-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  padding: 52px 48px 72px;
+  box-sizing: border-box;
+}
+
+.application-editorial-scroll--success {
+  padding-top: 24px;
+}
+
+/* Custom sleek transparent scrollbar */
+.application-editorial-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.application-editorial-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.application-editorial-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+}
+
+.application-editorial-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(225, 6, 0, 0.65);
+}
+
+/* Reading container inside the glass panel */
+.application-editorial-content {
+  max-width: 760px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   FORM MAIN HEADER (INSIDE SCROLL AREA)
+   ========================================================= */
+
+.application-header {
+  margin-bottom: 44px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 30px;
+}
+
+.application-title {
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 10px;
+}
+
+.application-subtitle {
+  font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 6px;
+  letter-spacing: -0.01em;
+}
+
+.application-subtitle-desc {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgba(245, 245, 245, 0.68);
+  margin: 0;
+}
+
+/* =========================================================
+   FORM SECTIONS (EDITORIAL RHYTHM & RESTRAINED ACCENTS)
+   ========================================================= */
+
+.application-form {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  width: 100%;
+}
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-bottom: 40px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-section-header {
+  margin-bottom: 4px;
+}
+
+.form-section-number {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: #ff2a22;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.form-section-heading {
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 6px;
+}
+
+.form-section-heading--wrap {
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.form-section-desc {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: rgba(245, 245, 245, 0.65);
+  margin: 0;
+}
+
+/* Grids */
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-grid-1 {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   FORM LABELS
+   ========================================================= */
+
+.form-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+  margin: 0;
+  display: block;
+}
+
+.form-label-required {
+  color: #ff2a22;
+  margin-left: 2px;
+}
+
+.form-label-optional {
+  color: rgba(255, 255, 255, 0.45);
+  font-weight: 400;
+  text-transform: none;
+  font-size: 0.8rem;
+  margin-left: 4px;
+}
+
+/* =========================================================
+   FORM INPUTS, SELECTS, AND TEXTAREAS
+   Integrated into the glass panel with subtle translucent surfaces
+   ========================================================= */
+
+.form-input,
+.form-select,
+.form-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #ffffff;
+  font-family: inherit;
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.form-input::placeholder,
+.form-textarea::placeholder {
+  color: rgba(255, 255, 255, 0.38);
+}
+
+.form-input:hover,
+.form-select:hover,
+.form-textarea:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  border-color: rgba(225, 6, 0, 0.65);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 0 0 1px rgba(225, 6, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.form-input:disabled,
+.form-select:disabled,
+.form-textarea:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: rgba(255, 255, 255, 0.02);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+.form-input--error,
+.form-select--error,
+.form-textarea--error {
+  border-color: #ff3333 !important;
+  background: rgba(255, 50, 50, 0.06) !important;
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.5)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 18px center;
+  padding-right: 44px;
+  cursor: pointer;
+}
+
+.form-select option {
+  background: #141014;
+  color: #ffffff;
+  padding: 8px;
+}
+
+/* Phone input with +91 prefix */
+.form-phone-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.form-phone-prefix {
+  position: absolute;
+  left: 16px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+  user-select: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  padding-right: 10px;
+}
+
+.form-phone-wrapper .form-input {
+  padding-left: 64px;
+}
+
+/* Checkbox Row */
+.form-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.form-checkbox-input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  accent-color: #e10600;
+  cursor: pointer;
+}
+
+.form-checkbox-label {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: rgba(245, 245, 245, 0.78);
+}
+
+.form-checkbox-link {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.form-checkbox-link:hover {
+  color: #ff2a22;
+}
+
+.form-error-msg {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #ff4545;
+  margin-top: 2px;
+}
+
+/* =========================================================
+   PREGAME CUSTOM DROPDOWN COMPONENT
+   ========================================================= */
+
+.pregame-dropdown-wrapper {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.pregame-dropdown-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.38);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, color 180ms ease;
+  outline: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pregame-dropdown-trigger.has-value {
+  color: #ffffff;
+}
+
+.pregame-dropdown-trigger:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.pregame-dropdown-trigger:focus,
+.pregame-dropdown-trigger.is-open {
+  border-color: rgba(225, 6, 0, 0.65);
+  background: rgba(255, 255, 255, 0.075);
+  box-shadow: 0 0 0 1px rgba(225, 6, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.pregame-dropdown-trigger:disabled {
+  opacity: 0.45;
+  background: rgba(255, 255, 255, 0.02);
+  border-color: rgba(255, 255, 255, 0.06);
+  cursor: not-allowed;
+}
+
+.pregame-dropdown-trigger.is-error {
+  border-color: #ff3333 !important;
+  background: rgba(255, 50, 50, 0.06) !important;
+}
+
+.pregame-dropdown-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pregame-dropdown-chevron {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: rgba(255, 255, 255, 0.55);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms ease;
+}
+
+.pregame-dropdown-chevron.is-open {
+  transform: rotate(180deg);
+  color: #e10600;
+}
+
+.pregame-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 2000;
+  max-height: 270px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(18, 12, 16, 0.95);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 6px;
+  margin: 0;
+  list-style: none;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(225, 6, 0, 0.2);
+  box-sizing: border-box;
+}
+
+.pregame-dropdown-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pregame-dropdown-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pregame-dropdown-menu::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 3px;
+}
+
+.pregame-dropdown-menu::-webkit-scrollbar-thumb:hover {
+  background: #e10600;
+}
+
+.pregame-dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+  user-select: none;
+}
+
+.pregame-dropdown-item:hover,
+.pregame-dropdown-item.is-highlighted {
+  background: rgba(225, 6, 0, 0.24);
+  color: #ffffff;
+}
+
+.pregame-dropdown-item.is-selected {
+  color: #ffffff;
+  font-weight: 700;
+  background: rgba(225, 6, 0, 0.16);
+}
+
+.pregame-dropdown-item-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #ff2a22;
+  box-shadow: 0 0 8px #ff2a22;
+}
+
+.pregame-dropdown-empty {
+  padding: 16px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 13.5px;
+}
+
+/* =========================================================
+   DISCLAIMER & SUBMIT ERROR
+   ========================================================= */
+
+.form-disclaimer {
+  background: rgba(225, 6, 0, 0.06);
+  border-left: 3px solid #e10600;
+  border-radius: 0 8px 8px 0;
+  padding: 16px 20px;
+  box-sizing: border-box;
+}
+
+.form-disclaimer-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 6px;
+}
+
+.form-disclaimer-text {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: rgba(245, 245, 245, 0.75);
+  margin: 0;
+}
+
+.form-submit-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: rgba(255, 40, 40, 0.1);
+  border: 1px solid rgba(255, 40, 40, 0.35);
+  border-radius: 8px;
+  padding: 14px 18px;
+  color: #ff6666;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.form-submit-error-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+/* =========================================================
+   SUBMIT BUTTON (MATCHES ABOUT PREGAME CTA)
+   ========================================================= */
+
+.application-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 18px 48px;
+  background: linear-gradient(135deg, #e10600 0%, #b80500 100%);
+  color: #ffffff;
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 10px 30px -4px rgba(225, 6, 0, 0.48),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              box-shadow 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              background 200ms;
+  margin-top: 10px;
+  user-select: none;
+}
+
+.application-submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #ff1a12 0%, #cc0600 100%);
+  box-shadow:
+    0 14px 38px -4px rgba(225, 6, 0, 0.65),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.application-submit-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.application-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.submit-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: submitSpin 600ms linear infinite;
+}
+
+@keyframes submitSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================================
+   SUCCESS CONFIRMATION SCREEN
+   ========================================================= */
+
+.application-success-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 8px 20px 40px;
+}
+
+.application-success-badge {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(225, 6, 0, 0.15);
+  border: 2px solid #e10600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: #ffffff;
+  margin-bottom: 24px;
+}
+
+.application-success-title {
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 14px;
+}
+
+.application-success-ref {
+  display: inline-block;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ff332a;
+  background: rgba(225, 6, 0, 0.08);
+  border: 1px solid rgba(225, 6, 0, 0.28);
+  border-radius: 8px;
+  padding: 8px 18px;
+  margin-bottom: 24px;
+}
+
+.application-success-desc {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: rgba(245, 245, 245, 0.8);
+  max-width: 620px;
+  margin: 0 0 32px;
+}
+
+/* =========================================================
+   NEXT STEP: VIDEO SUBMISSION FLOW
+   ========================================================= */
+
+.next-step-section {
+  width: 100%;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  margin-top: 10px;
+}
+
+.next-step-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(225, 6, 0, 0.5) 20%,
+    rgba(255, 255, 255, 0.25) 50%,
+    rgba(225, 6, 0, 0.5) 80%,
+    transparent 100%
+  );
+  margin-bottom: 32px;
+}
+
+.next-step-header {
+  margin: 12px 0 28px;
+  display: flex;
+  justify-content: center;
+}
+
+.next-step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #ff332a;
+  background: rgba(225, 6, 0, 0.14);
+  border: 1.5px solid rgba(225, 6, 0, 0.5);
+  box-shadow: 0 0 20px rgba(225, 6, 0, 0.2);
+  border-radius: 8px;
+  padding: 10px 24px;
+}
+
+/* Dares List Trigger Card/Button */
+.next-step-dares-wrap {
+  margin-bottom: 36px;
+}
+
+.dares-list-trigger-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 26px;
+  background: linear-gradient(135deg, rgba(225, 6, 0, 0.16) 0%, rgba(20, 10, 15, 0.85) 100%);
+  border: 1px solid rgba(225, 6, 0, 0.45);
+  border-radius: 14px;
+  color: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 24px rgba(225, 6, 0, 0.12);
+  transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dares-list-trigger-btn:hover {
+  background: linear-gradient(135deg, rgba(225, 6, 0, 0.26) 0%, rgba(30, 12, 20, 0.95) 100%);
+  border-color: rgba(255, 59, 48, 0.8);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 32px rgba(225, 6, 0, 0.25);
+}
+
+.dares-trigger-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.dares-trigger-icon {
+  font-size: 1.8rem;
+  color: #ff332a;
+  flex-shrink: 0;
+}
+
+.dares-trigger-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dares-trigger-title {
+  font-size: 1.35rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  text-transform: uppercase;
+}
+
+.dares-trigger-subtitle {
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.4;
+}
+
+.dares-trigger-arrow {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #ff332a;
+  flex-shrink: 0;
+  transition: transform 180ms ease;
+}
+
+.dares-list-trigger-btn:hover .dares-trigger-arrow {
+  transform: translate(3px, -3px);
+  color: #ffffff;
+}
+
+/* =========================================================
+   VIDEO INSTRUCTIONS
+   ========================================================= */
+
+.video-instructions-wrapper {
+  margin-bottom: 28px;
+}
+
+.video-instructions-heading {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 20px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.video-instructions-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.video-instruction-item {
+  padding: 18px 20px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.video-instruction-item:hover {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.video-instruction-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #ff332a;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+
+.video-instruction-text {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: rgba(245, 245, 245, 0.85);
+  margin: 0;
+}
+
+.video-instruction-note {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.82rem;
+  margin-top: 2px;
+}
+
+/* =========================================================
+   HOW TO UPLOAD YOUR VIDEO LINK
+   ========================================================= */
+
+.upload-guide-link-wrap {
+  margin: 8px 0 28px;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.upload-guide-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(225, 6, 0, 0.08);
+  border: 1px solid rgba(225, 6, 0, 0.3);
+  border-radius: 8px;
+  padding: 10px 18px;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 180ms ease;
+}
+
+.upload-guide-link-btn:hover {
+  background: rgba(225, 6, 0, 0.18);
+  border-color: rgba(225, 6, 0, 0.6);
+  transform: translateY(-1px);
+  color: #ffffff;
+}
+
+.upload-guide-icon {
+  font-size: 1rem;
+  color: #ff332a;
+  font-weight: 800;
+}
+
+/* =========================================================
+   GOOGLE DRIVE FOLDER LINK FIELD
+   ========================================================= */
+
+.video-drive-field-group {
+  margin-bottom: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.video-drive-label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.video-drive-input {
+  width: 100%;
+  padding: 14px 18px;
+  font-size: 0.95rem;
+}
+
+.video-field-error {
+  color: #ff4545;
+  font-size: 0.82rem;
+  margin-top: 4px;
+}
+
+/* =========================================================
+   VIDEO CONSENT SECTION
+   ========================================================= */
+
+.video-consent-group {
+  margin-bottom: 32px;
+  padding: 22px 24px;
+  background: rgba(20, 10, 15, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.video-consent-heading {
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0;
+}
+
+.video-consent-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  cursor: pointer;
+}
+
+.video-consent-body {
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: rgba(240, 240, 240, 0.82);
+  user-select: text;
+}
+
+.video-consent-break {
+  display: block;
+  height: 12px;
+}
+
+/* =========================================================
+   SUBMIT VIDEO CTA
+   ========================================================= */
+
+.video-submit-action-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.video-submit-btn {
+  max-width: 360px;
+  width: 100%;
+  padding: 18px 32px;
+  font-size: 1.02rem;
+  letter-spacing: 0.14em;
+  background: #e10600;
+  border: 1px solid #ff3b30;
+  border-radius: 10px;
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(225, 6, 0, 0.35);
+  transition: all 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.video-submit-btn:hover:not(:disabled) {
+  background: #ff1a14;
+  border-color: #ffffff;
+  box-shadow: 0 12px 32px rgba(225, 6, 0, 0.5);
+  transform: translateY(-2px);
+}
+
+.application-restart-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.application-restart-btn {
+  background: transparent;
+  border: none;
+  padding: 8px 16px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(255, 255, 255, 0.22);
+}
+
+.application-restart-btn:hover {
+  color: #ff4d4f;
+  background: rgba(225, 6, 0, 0.08);
+  text-decoration-color: #ff4d4f;
+}
+
+/* =========================================================
+   AFTER SUCCESSFUL VIDEO SUBMISSION CONFIRMATION
+   ========================================================= */
+
+.video-submission-success-card {
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.video-success-confirmation-box {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  background: rgba(52, 199, 89, 0.1);
+  border: 1px solid rgba(52, 199, 89, 0.35);
+  border-radius: 12px;
+  text-align: left;
+  margin-top: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.video-success-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(52, 199, 89, 0.2);
+  border: 1px solid #4cd964;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: #4cd964;
+  flex-shrink: 0;
+}
+
+.video-success-msg {
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: #ffffff;
+  margin: 0;
+  font-weight: 600;
+}
+
+/* =========================================================
+   UPLOAD INSTRUCTIONS OVERLAY MODAL (LIGHTWEIGHT 2D)
+   ========================================================= */
+
+/* (Upload instructions placeholder modal styles replaced by official VideoSubmissionGuideModal in videoSubmissionGuide.css) */
+
+@media (max-width: 680px) {
+  .video-instructions-list {
+    grid-template-columns: 1fr;
+  }
+
+  .dares-trigger-title {
+    font-size: 1.15rem;
+  }
+
+  .upload-instructions-scroll {
+    padding: 24px 18px 36px;
+  }
+}
+
+
+
+/* =========================================================
+   RESPONSIVE DESIGN (MOBILE & TABLET)
+   ========================================================= */
+
+@media (max-width: 768px) {
+  .application-glass-panel {
+    width: 92vw;
+    height: 90vh;
+    height: 90dvh;
+    max-height: 92vh;
+    border-radius: 16px;
+    background: rgba(14, 10, 13, 0.58);
+  }
+
+  .application-top-bar {
+    height: 58px;
+    padding: 0 18px;
+    background: rgba(14, 10, 13, 0.68);
+  }
+
+  .application-brand {
+    font-size: 0.82rem;
+    letter-spacing: 0.18em;
+  }
+
+  .application-close-btn {
+    padding: 6px 12px;
+    font-size: 0.72rem;
+  }
+
+  .application-editorial-scroll {
+    padding: 28px 18px 48px;
+  }
+
+  .application-editorial-scroll--success {
+    padding-top: 16px;
+  }
+
+  .application-success-card {
+    padding: 6px 12px 36px;
+  }
+
+  .application-title {
+    font-size: 1.85rem;
+    margin-bottom: 8px;
+  }
+
+  .application-subtitle {
+    font-size: 1.05rem;
+  }
+
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .form-grid-1 {
+    gap: 16px;
+  }
+
+  .form-section {
+    gap: 18px;
+    padding-bottom: 32px;
+  }
+
+  .form-section-heading {
+    font-size: 1.25rem;
+  }
+
+  .application-submit-btn {
+    padding: 16px 28px;
+    font-size: 0.98rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .application-glass-panel {
+    width: 94vw;
+    height: 92vh;
+    height: 92dvh;
+  }
+
+  .application-editorial-scroll {
+    padding: 24px 14px 40px;
+  }
+
+  .application-title {
+    font-size: 1.65rem;
+  }
+}

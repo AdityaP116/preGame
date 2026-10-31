@@ -1,0 +1,42 @@
+:root {
+  --pg-black: #050505;
+  --pg-black-soft: #090909;
+  --pg-black-panel: #101010;
+
+  --pg-white: #f5f5f5;
+  --pg-white-soft: rgba(245, 245, 245, 0.72);
+  --pg-white-faint: rgba(245, 245, 245, 0.42);
+
+  --pg-red: #e10600;
+  --pg-red-bright: #ff1a12;
+  --pg-red-dark: #680000;
+
+  --pg-border: rgba(255, 255, 255, 0.1);
+
+  --pg-container: 1440px;
+
+  --pg-padding-desktop: 36px;
+  --pg-padding-tablet: 26px;
+  --pg-padding-mobile: 18px;
+
+  --pg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Bottom Scene Navigation Control (Mobile browser bars & safe-area aware) */
+  --mobile-scene-nav-bottom: clamp(16px, 3vh, 32px);
+}
+
+@media (max-width: 768px) {
+  :root {
+    --mobile-scene-nav-bottom: calc(clamp(16px, 3vh, 32px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  @supports (height: 100dvh) {
+    :root {
+      --mobile-scene-nav-bottom: calc(
+        clamp(16px, 3vh, 32px) +
+        max(0px, 100vh - 100dvh) +
+        env(safe-area-inset-bottom, 0px)
+      );
+    }
+  }
+}

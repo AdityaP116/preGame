@@ -1,0 +1,471 @@
+/* =========================================================
+   LEGAL MODAL — 2D LEATHER + TRANSLUCENT SMOKED GLASS
+   100% Visual Alignment with the About PREGAME Design System:
+   - Natural red leather background (landscape desktop, portrait mobile)
+   - Translucent dark smoked glass window (blur: 9px, alpha: 0.52)
+   - Pinned top header bar with PREGAME brand & × CLOSE
+   - Clean editorial typography, breathing room & restrained crimson accents
+   - 100% lightweight 2D, zero WebGL / Canvas / heavy JS scroll
+   ========================================================= */
+
+/* Backdrop container: fixed full viewport with natural red leather texture.
+   Desktop: landscape-oriented red leather, no heavy black darkening. */
+.legal-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99995;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #2b060a;
+  background-image: url('/assets/textures/red-leather-landscape.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  padding: 32px 24px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0s 220ms;
+}
+
+.legal-modal-backdrop--open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0s 0s;
+}
+
+/* Mobile / Portrait viewports: uses the SAME supplied image in its original PORTRAIT orientation */
+@media (max-width: 768px), (orientation: portrait) {
+  .legal-modal-backdrop {
+    background-image: url('/assets/textures/red-leather.jpg');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    padding: 16px 12px;
+  }
+}
+
+/* Editorial window container: Desktop ~80-88vh height, ~70-80vw width
+   Visibly translucent smoked glass — red leather subtly visible through */
+.legal-editorial-window {
+  position: relative;
+  width: clamp(340px, 74vw, 1040px);
+  height: clamp(520px, 84vh, 880px);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(14, 10, 13, 0.52);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.4);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.55),
+    0 8px 24px -4px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  transform: translateY(12px) scale(0.988);
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  color: #f5f5f5;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.legal-modal-backdrop--open .legal-editorial-window {
+  transform: translateY(0) scale(1);
+}
+
+/* =========================================================
+   TOP BAR (FIXED WHILE CONTENT SCROLLS)
+   Translucent smoked glass matching window
+   ========================================================= */
+
+.legal-top-bar {
+  flex-shrink: 0;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  background: rgba(14, 10, 13, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  z-index: 10;
+  user-select: none;
+}
+
+.legal-brand-cluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.legal-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.legal-brand-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #e10600;
+  box-shadow: 0 0 8px #e10600;
+  display: inline-block;
+}
+
+.legal-tag-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ff332a;
+  background: rgba(225, 6, 0, 0.12);
+  border: 1px solid rgba(225, 6, 0, 0.35);
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+
+.legal-close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 8px 16px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 180ms ease;
+}
+
+.legal-close-btn:hover {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.legal-close-btn:active {
+  transform: scale(0.96);
+}
+
+/* =========================================================
+   SCROLLABLE EDITORIAL CONTENT AREA
+   Pure native browser scrolling, overflow-y: auto
+   ========================================================= */
+
+.legal-editorial-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  padding: 56px 48px 72px;
+}
+
+/* Custom sleek transparent scrollbar */
+.legal-editorial-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.legal-editorial-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.legal-editorial-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+}
+
+.legal-editorial-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(225, 6, 0, 0.65);
+}
+
+/* Centralized editorial reading column */
+.legal-editorial-content {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* Section Containers */
+.legal-section {
+  position: relative;
+}
+
+/* Section Title */
+.legal-section-title {
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.legal-lightning {
+  color: #ff2a22;
+  display: inline-block;
+}
+
+/* Subtle Hairline Dividers */
+.legal-divider {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(225, 6, 0, 0.45) 0%, rgba(255, 255, 255, 0.12) 40%, rgba(255, 255, 255, 0.02) 100%);
+  margin: 44px 0 38px;
+}
+
+/* Editorial Body Text */
+.legal-body-text {
+  font-size: clamp(1.025rem, 1.25vw, 1.125rem);
+  line-height: 1.8;
+  color: rgba(245, 245, 245, 0.85);
+  margin: 0 0 16px;
+  font-weight: 400;
+}
+
+.legal-body-text--lead {
+  font-size: clamp(1.08rem, 1.35vw, 1.2rem);
+  line-height: 1.75;
+  color: #ffffff;
+  font-weight: 500;
+  margin-bottom: 24px;
+}
+
+/* Clause Blocks */
+.legal-clause-block {
+  position: relative;
+  margin-top: 32px;
+}
+
+.legal-clause-title {
+  font-size: clamp(1.2rem, 2vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Highlight Statements with Red Border Accent */
+.legal-statement-highlight {
+  display: inline-block;
+  font-size: clamp(0.98rem, 1.3vw, 1.12rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  border-left: 3px solid #e10600;
+  padding: 8px 16px;
+  margin: 12px 0 18px;
+  background: rgba(225, 6, 0, 0.08);
+  border-radius: 0 6px 6px 0;
+}
+
+/* List Styling */
+.legal-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.legal-list-item {
+  position: relative;
+  padding-left: 24px;
+  font-size: clamp(1rem, 1.2vw, 1.08rem);
+  line-height: 1.75;
+  color: rgba(245, 245, 245, 0.85);
+}
+
+.legal-list-item::before {
+  content: '⚡';
+  position: absolute;
+  left: 0;
+  top: 1px;
+  font-size: 0.85rem;
+  color: #ff2a22;
+}
+
+/* =========================================================
+   FOOTER / ACTION BAR
+   ========================================================= */
+
+.legal-footer-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 18px 0 12px;
+}
+
+.legal-done-button {
+  margin: 20px 0 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 44px;
+  background: linear-gradient(135deg, #e10600 0%, #b80500 100%);
+  color: #ffffff;
+  font-size: clamp(0.95rem, 1.2vw, 1.05rem);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 10px 30px -4px rgba(225, 6, 0, 0.48),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              box-shadow 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              background 200ms;
+}
+
+.legal-done-button:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #ff1a12 0%, #cc0600 100%);
+  box-shadow:
+    0 14px 38px -4px rgba(225, 6, 0, 0.65),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.legal-done-button:active {
+  transform: translateY(0);
+}
+
+.legal-footer-support {
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.5);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legal-footer-support a {
+  color: #ff332a;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 160ms ease;
+}
+
+.legal-footer-support a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+/* =========================================================
+   RESPONSIVE DESIGN (MOBILE & TABLET)
+   ========================================================= */
+
+@media (max-width: 768px) {
+  .legal-editorial-window {
+    width: 92vw;
+    height: 90vh;
+    height: 90dvh;
+    max-height: 92vh;
+    border-radius: 16px;
+    background: rgba(14, 10, 13, 0.58);
+  }
+
+  .legal-top-bar {
+    height: 58px;
+    padding: 0 18px;
+    background: rgba(14, 10, 13, 0.68);
+  }
+
+  .legal-brand {
+    font-size: 0.82rem;
+    letter-spacing: 0.18em;
+  }
+
+  .legal-tag-badge {
+    font-size: 0.68rem;
+    padding: 2px 7px;
+  }
+
+  .legal-close-btn {
+    padding: 6px 12px;
+    font-size: 0.72rem;
+  }
+
+  .legal-editorial-scroll {
+    padding: 32px 20px 54px;
+  }
+
+  .legal-section-title {
+    font-size: 1.85rem;
+    margin-bottom: 14px;
+  }
+
+  .legal-body-text {
+    font-size: 1rem;
+    line-height: 1.7;
+    margin-bottom: 14px;
+  }
+
+  .legal-clause-title {
+    font-size: 1.2rem;
+  }
+
+  .legal-statement-highlight {
+    font-size: 0.95rem;
+    padding: 8px 12px;
+    margin: 10px 0 16px;
+  }
+
+  .legal-divider {
+    margin: 36px 0 30px;
+  }
+
+  .legal-done-button {
+    width: 100%;
+    max-width: 320px;
+    padding: 15px 24px;
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .legal-editorial-window {
+    width: 94vw;
+    height: 92vh;
+    height: 92dvh;
+  }
+
+  .legal-editorial-scroll {
+    padding: 24px 16px 44px;
+  }
+
+  .legal-section-title {
+    font-size: 1.6rem;
+  }
+}

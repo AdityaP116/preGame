@@ -1,0 +1,150 @@
+import { useRef, useEffect, useState } from 'react';
+import { HeroCopy } from '../../hero/HeroCopy';
+import { HeroCTA } from '../../hero/HeroCTA';
+import { HeroInteractionManager } from '../../hero/HeroInteractionManager';
+import { useExperienceStore } from '../../../store/useExperienceStore';
+import { useDeviceClass } from '../../../hooks/useDeviceClass';
+
+/* ==============================================================
+ * SCENE 01 — ENTER PREGAME (DOM NARRATIVE LAYER)
+ * ==============================================================
+ *
+ * Houses the locked Hero narrative elements:
+ * - PREGAME brand title & subline ("PLAY. DARE. CONNECT.")
+ * - "ENTER PREGAME" CTA button with liquidglass styling
+ * - Pointer interaction gesture manager
+ *
+ * Connected directly to the verified Chunk 1 transition logic.
+ */
+
+export function Scene01Hero() {
+  const deviceClass = useDeviceClass();
+  const isMobile = deviceClass === 'mobile';
+  const indicatorRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(() => {
+    const state = useExperienceStore.getState();
+    const isScene01 = state.activeSceneIndex === 0;
+    const fade = isScene01 ? Math.max(0, 1 - Math.max(0, (state.scrollProgress - 0.08) / 0.20)) : 0;
+    return fade > 0.01;
+  });
+
+  useEffect(() => {
+    return useExperienceStore.subscribe((state) => {
+      const scrollProgress = state.scrollProgress;
+      const isScene01 = state.activeSceneIndex === 0;
+      const fade = isScene01 ? Math.max(0, 1 - Math.max(0, (scrollProgress - 0.08) / 0.20)) : 0;
+      
+      if (indicatorRef.current) {
+        indicatorRef.current.style.opacity = fade.toString();
+        indicatorRef.current.style.visibility = fade <= 0.005 ? 'hidden' : 'visible';
+      }
+      
+      const newIsVisible = fade > 0.01;
+      setIsVisible((prev) => (prev !== newIsVisible ? newIsVisible : prev));
+    });
+  }, []);
+
+  const nextSceneIndicator = isVisible ? (
+    <div
+      ref={indicatorRef}
+      style={{
+        position: isMobile ? 'relative' : 'absolute',
+        bottom: isMobile ? 'auto' : 'var(--mobile-scene-nav-bottom, clamp(16px, 3vh, 32px))',
+        left: isMobile ? 'auto' : '50%',
+        transform: isMobile ? 'none' : 'translateX(-50%)',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        opacity: 1, // Controlled by imperative ref
+        pointerEvents: 'none',
+        zIndex: 25,
+      }}
+    >
+      <div
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 10,
+          padding: '8px 18px',
+          borderRadius: 9999,
+          background: 'rgba(10, 10, 10, 0.75)',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
+          backdropFilter: 'blur(8px)',
+        }}
+      >
+        <span
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: '50%',
+            background: '#e10600',
+            boxShadow: '0 0 8px #e10600',
+          }}
+        />
+        <span
+          style={{
+            fontFamily: 'Arial Narrow, Arial, sans-serif',
+            fontSize: 'clamp(11px, 0.85vw, 13px)',
+            fontWeight: 700,
+            letterSpacing: '0.14em',
+            textTransform: 'uppercase',
+            color: '#d1d5db',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          SCROLL DOWN // 02: ₹10,00,000 PRIZE REVEAL
+        </span>
+      </div>
+    </div>
+  ) : null;
+
+  const isScene01 = useExperienceStore.getState().activeSceneIndex === 0;
+  if (!isScene01 && !isVisible) {
+    return null;
+  }
+
+  return (
+    <div
+      className="scene-layer scene-layer--01"
+      style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+      }}
+    >
+      <HeroInteractionManager />
+
+      {isMobile ? (
+        <div
+          className="scene-01-mobile-bottom"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            paddingBottom: 'var(--mobile-scene-nav-bottom, clamp(16px, 3vh, 32px))',
+            gap: 'clamp(8px, 1.5vh, 16px)',
+            pointerEvents: 'none',
+            zIndex: 25,
+            boxSizing: 'border-box',
+          }}
+        >
+          <HeroCopy />
+          <HeroCTA />
+          {nextSceneIndicator}
+        </div>
+      ) : (
+        <>
+          <HeroCopy />
+          <HeroCTA />
+          {nextSceneIndicator}
+        </>
+      )}
+    </div>
+  );
+}

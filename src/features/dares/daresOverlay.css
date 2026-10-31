@@ -1,0 +1,867 @@
+/* =========================================================
+   PREGAME DARES LIST — 2D LEATHER + TRANSLUCENT GLASS SYSTEM
+   100% Visual Alignment with the About PREGAME Design System
+   Supplied natural red leather texture + translucent smoked glass
+   ========================================================= */
+
+/* Backdrop container: fixed full viewport with natural red leather texture.
+   Desktop: landscape-oriented red leather, no heavy black darkening overlays. */
+.dares-overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #2b060a;
+  background-image: url('/assets/textures/red-leather-landscape.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0s 220ms;
+  padding: 32px 24px;
+  box-sizing: border-box;
+}
+
+.dares-overlay-backdrop--open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0s 0s;
+}
+
+/* Mobile / Portrait viewports: uses the SAME supplied image in its portrait orientation */
+@media (max-width: 768px), (orientation: portrait) {
+  .dares-overlay-backdrop {
+    background-image: url('/assets/textures/red-leather.jpg');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    padding: 16px 12px;
+  }
+}
+
+/* Editorial window container: Desktop ~84vh height, ~76vw width
+   Visibly translucent smoked glass — red leather subtly visible through */
+.dares-editorial-window {
+  position: relative;
+  width: clamp(340px, 76vw, 1080px);
+  height: clamp(520px, 86vh, 900px);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(14, 10, 13, 0.52);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.4);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.55),
+    0 8px 24px -4px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  transform: translateY(12px) scale(0.988);
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  color: #f5f5f5;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-sizing: border-box;
+}
+
+.dares-overlay-backdrop--open .dares-editorial-window {
+  transform: translateY(0) scale(1);
+}
+
+/* Standalone Page Mode: when rendered as dedicated /dares route page */
+.dares-page-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #2b060a;
+  background-image: url('/assets/textures/red-leather-landscape.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  padding: 32px 24px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px), (orientation: portrait) {
+  .dares-page-root {
+    background-image: url('/assets/textures/red-leather.jpg');
+    padding: 16px 12px;
+  }
+}
+
+.dares-page-root .dares-editorial-window {
+  transform: none;
+}
+
+/* =========================================================
+   TOP BAR (FIXED WHILE CONTENT SCROLLS)
+   Translucent smoked glass matching About PREGAME
+   ========================================================= */
+
+.dares-top-bar {
+  flex-shrink: 0;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  background: rgba(14, 10, 13, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  z-index: 10;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.dares-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.dares-brand-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #e10600;
+  box-shadow: 0 0 8px #e10600;
+  display: inline-block;
+}
+
+.dares-brand-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.5);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  padding-left: 10px;
+  margin-left: 2px;
+}
+
+.dares-close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 8px 16px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 180ms ease;
+  user-select: none;
+}
+
+.dares-close-btn:hover {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.dares-close-btn:active {
+  transform: scale(0.96);
+}
+
+/* =========================================================
+   SCROLLABLE EDITORIAL CONTENT AREA
+   Pure native browser scrolling, overflow-y: auto
+   Zero JS scroll math, zero rAF loops, buttery smooth
+   ========================================================= */
+
+.dares-editorial-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  padding: 52px 48px 72px;
+  box-sizing: border-box;
+}
+
+/* Custom sleek transparent scrollbar matching About PREGAME */
+.dares-editorial-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.dares-editorial-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dares-editorial-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+}
+
+.dares-editorial-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(225, 6, 0, 0.65);
+}
+
+/* Centralized editorial reading column */
+.dares-editorial-content {
+  max-width: 820px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   HEADER & BRIEFING SECTION
+   ========================================================= */
+
+.dares-header-section {
+  position: relative;
+}
+
+.dares-badge-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ff3b30;
+  margin-bottom: 12px;
+}
+
+.dares-badge-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e10600;
+  box-shadow: 0 0 6px #e10600;
+}
+
+.dares-section-title {
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dares-lightning {
+  color: #ff2a22;
+  display: inline-block;
+}
+
+.dares-statement-highlight {
+  display: inline-block;
+  font-size: clamp(1.025rem, 1.4vw, 1.18rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  border-left: 3px solid #e10600;
+  padding: 8px 16px;
+  margin: 12px 0 18px;
+  background: rgba(225, 6, 0, 0.08);
+  border-radius: 0 6px 6px 0;
+}
+
+.dares-body-text {
+  font-size: clamp(1.025rem, 1.25vw, 1.125rem);
+  line-height: 1.8;
+  color: rgba(245, 245, 245, 0.85);
+  margin: 0 0 14px;
+  font-weight: 400;
+}
+
+.dares-body-text--emphasis {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+/* Subtle Hairline Dividers */
+.dares-divider {
+  border: none;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(225, 6, 0, 0.45) 0%,
+    rgba(255, 255, 255, 0.12) 40%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  margin: 44px 0 32px;
+}
+
+/* Scannability / List Meta Bar */
+.dares-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+  padding: 0 4px;
+}
+
+.dares-meta-count {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.dares-meta-tip {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ff3b30;
+}
+
+/* =========================================================
+   THE CONTINUOUS VERTICAL DARES LIST
+   One single continuous vertically scrollable column.
+   No category filters, tabs, grids, or separate sections.
+   ========================================================= */
+
+.dares-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+/* =========================================================
+   INDIVIDUAL DARE CARD / ROW
+   Matches the frosted glass, subtle borders, and smooth response
+   of About PREGAME editorial steps
+   ========================================================= */
+
+.dare-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 28px;
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-left: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.35);
+  outline: none;
+  cursor: default;
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+  box-sizing: border-box;
+}
+
+.dare-row:hover,
+.dare-row:focus-visible {
+  transform: translateX(4px);
+  background: rgba(255, 255, 255, 0.065);
+  border-color: rgba(255, 255, 255, 0.22);
+  border-left-color: #e10600;
+  box-shadow:
+    0 12px 30px -6px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Header: Number, Title, Badge */
+.dare-row__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dare-row__lead {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+}
+
+.dare-row__number {
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ff3b30;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.dare-row__title {
+  font-size: clamp(1.1rem, 1.45vw, 1.3rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+  margin: 0;
+  line-height: 1.35;
+}
+
+/* Badges / Location metadata */
+.dare-row__badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.dare-row__location-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 6px;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+
+.dare-row__pin-icon {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+/* Body description */
+.dare-row__text {
+  font-size: clamp(0.96rem, 1.1vw, 1.05rem);
+  line-height: 1.75;
+  color: rgba(245, 245, 245, 0.82);
+  margin: 0;
+  font-weight: 400;
+}
+
+/* =========================================================
+   FINAL BOSS DARES — VISUALLY DISTINCT BUT CONSISTENT
+   Integrated into the same single continuous vertical scroll.
+   Rich smoked crimson glass, heightened lighting, red glow.
+   ========================================================= */
+
+.dares-final-boss-partition {
+  padding-top: 18px;
+  padding-bottom: 8px;
+}
+
+.dares-final-boss-partition .dares-divider {
+  margin: 0 0 32px 0;
+}
+
+.dares-final-boss-partition .dares-section-title {
+  margin-bottom: 4px;
+}
+
+.dare-row--final-boss {
+  background: linear-gradient(
+    135deg,
+    rgba(225, 6, 0, 0.12) 0%,
+    rgba(24, 8, 13, 0.72) 100%
+  );
+  border: 1px solid rgba(225, 6, 0, 0.38);
+  border-left: 3px solid #ff2a22;
+  box-shadow:
+    0 10px 28px -6px rgba(225, 6, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.dare-row--final-boss:hover,
+.dare-row--final-boss:focus-visible {
+  transform: translateX(6px);
+  background: linear-gradient(
+    135deg,
+    rgba(225, 6, 0, 0.18) 0%,
+    rgba(36, 10, 18, 0.82) 100%
+  );
+  border-color: rgba(225, 6, 0, 0.58);
+  border-left-color: #ff3b30;
+  box-shadow:
+    0 16px 42px -6px rgba(225, 6, 0, 0.42),
+    0 0 24px rgba(225, 6, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.dare-row--final-boss .dare-row__number {
+  color: #ff2a22;
+  text-shadow: 0 0 10px rgba(225, 6, 0, 0.45);
+}
+
+.dare-row--final-boss .dare-row__title {
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(225, 6, 0, 0.28);
+}
+
+.dare-row__boss-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ff3b30;
+  background: rgba(225, 6, 0, 0.22);
+  border: 1px solid rgba(225, 6, 0, 0.5);
+  border-radius: 9999px;
+  padding: 4px 11px;
+  box-shadow: 0 0 12px rgba(225, 6, 0, 0.3);
+  user-select: none;
+}
+
+.dare-row__boss-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ff2a22;
+  box-shadow: 0 0 8px #ff2a22;
+  display: inline-block;
+}
+
+.dare-row__footer {
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(225, 6, 0, 0.18);
+}
+
+.dare-row__location-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+/* =========================================================
+   BOTTOM FINAL CTA SECTION
+   Matches About PREGAME final section exactly
+   ========================================================= */
+
+.dares-cta-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 32px 0 20px;
+}
+
+.dares-cta-button {
+  margin: 32px 0 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 48px;
+  background: linear-gradient(135deg, #e10600 0%, #b80500 100%);
+  color: #ffffff;
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 10px 30px -4px rgba(225, 6, 0, 0.48),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              box-shadow 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              background 200ms;
+}
+
+.dares-cta-button:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #ff1a12 0%, #cc0600 100%);
+  box-shadow:
+    0 14px 38px -4px rgba(225, 6, 0, 0.65),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.dares-cta-button:active {
+  transform: translateY(0);
+}
+
+.dares-footer-manifesto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 24px;
+}
+
+.dares-footer-line {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.dares-footer-welcome {
+  font-size: clamp(1.2rem, 1.8vw, 1.45rem);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin-top: 12px;
+}
+
+/* =========================================================
+   RESPONSIVE DESIGN (MOBILE & TABLET)
+   Matches About PREGAME responsive adjustments exactly
+   ========================================================= */
+
+@media (max-width: 768px) {
+  .dares-editorial-window {
+    width: 92vw;
+    height: 90vh;
+    height: 90dvh;
+    max-height: 92vh;
+    border-radius: 16px;
+    background: rgba(14, 10, 13, 0.58);
+  }
+
+  .dares-top-bar {
+    height: 58px;
+    padding: 0 18px;
+    background: rgba(14, 10, 13, 0.68);
+  }
+
+  .dares-brand {
+    font-size: 0.82rem;
+    letter-spacing: 0.18em;
+  }
+
+  .dares-close-btn {
+    padding: 6px 12px;
+    font-size: 0.72rem;
+  }
+
+  .dares-editorial-scroll {
+    padding: 32px 18px 54px;
+  }
+
+  .dares-section-title {
+    font-size: 1.85rem;
+    margin-bottom: 16px;
+  }
+
+  .dares-body-text {
+    font-size: 1rem;
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+
+  .dares-statement-highlight {
+    font-size: 0.98rem;
+    padding: 8px 12px;
+    margin: 12px 0 16px;
+  }
+
+  .dares-divider {
+    margin: 34px 0 24px;
+  }
+
+  .dare-row {
+    padding: 18px 18px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+
+  .dare-row:hover,
+  .dare-row:focus-visible {
+    transform: none; /* Disable horizontal translation on touch for stability */
+  }
+
+  .dare-row__header {
+    gap: 10px;
+  }
+
+  .dares-final-boss-partition {
+    padding-top: 8px;
+    padding-bottom: 2px;
+  }
+
+  .dares-final-boss-partition .dares-divider {
+    margin: 0 0 24px 0;
+  }
+
+  .dare-row__lead {
+    gap: 10px;
+  }
+
+  .dare-row__title {
+    font-size: 1.05rem;
+  }
+
+  .dare-row__number {
+    font-size: 0.82rem;
+  }
+
+  .dare-row__text {
+    font-size: 0.92rem;
+    line-height: 1.65;
+  }
+
+  .dare-row__location-badge {
+    font-size: 0.7rem;
+    padding: 3px 7px;
+  }
+
+  .dares-cta-button {
+    width: 100%;
+    max-width: 340px;
+    padding: 16px 28px;
+    font-size: 0.98rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .dares-editorial-window {
+    width: 94vw;
+    height: 92vh;
+    height: 92dvh;
+  }
+
+  .dares-editorial-scroll {
+    padding: 24px 14px 44px;
+  }
+
+  .dares-section-title {
+    font-size: 1.65rem;
+  }
+
+  .dare-row {
+    padding: 15px 14px;
+  }
+
+  .dare-row__title {
+    font-size: 0.98rem;
+  }
+
+  .dare-row__number {
+    font-size: 0.78rem;
+  }
+
+  .dare-brand-tag {
+    display: none;
+  }
+}
+
+/* =========================================================
+   SKELETON & ASYNC STATUS STATES
+   Preserves exact layout dimensions, visual tone, and glass
+   ========================================================= */
+
+@keyframes darePulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.dare-row--skeleton {
+  pointer-events: none;
+  animation: darePulse 1.6s ease-in-out infinite;
+  min-height: 96px;
+  justify-content: center;
+}
+
+.dare-skeleton-lead {
+  width: 38%;
+  height: 18px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dare-skeleton-text {
+  width: 82%;
+  height: 14px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dares-status-banner {
+  padding: 24px 28px;
+  background: rgba(225, 6, 0, 0.08);
+  border: 1px solid rgba(225, 6, 0, 0.3);
+  border-left: 3px solid #e10600;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #ffffff;
+  font-size: 0.95rem;
+  box-sizing: border-box;
+}
+
+.dares-status-message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.dares-status-icon {
+  color: #ff3b30;
+  font-size: 1.1rem;
+}
+
+.dares-retry-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(225, 6, 0, 0.22);
+  border: 1px solid rgba(225, 6, 0, 0.55);
+  border-radius: 8px;
+  padding: 8px 18px;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 180ms ease;
+  white-space: nowrap;
+}
+
+.dares-retry-button:hover {
+  background: rgba(225, 6, 0, 0.4);
+  border-color: #ff3b30;
+  transform: translateY(-1px);
+}
+

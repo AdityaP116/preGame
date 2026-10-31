@@ -1,0 +1,267 @@
+@keyframes pg-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pg-pulse {
+
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.pg-fade-in {
+  animation: pg-fade-in 900ms var(--pg-ease) both;
+}
+
+/* =========================================================
+   PREGAME MOBILE SWIPE GUIDANCE ANIMATIONS
+========================================================= */
+
+@keyframes pgSwipeBadgeLifespan {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  6% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  92% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes pgSwipeHandHorizontal {
+  0% {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0) scale(0.92);
+  }
+
+  15% {
+    opacity: 1;
+    transform: translate3d(14px, 0, 0) scale(1);
+  }
+
+  68% {
+    opacity: 1;
+    transform: translate3d(-14px, 0, 0) scale(1);
+  }
+
+  84% {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0) scale(0.92);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0) scale(0.92);
+  }
+}
+
+@keyframes pgSwipeChevronHorizontal {
+
+  0%,
+  20% {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0);
+  }
+
+  55%,
+  75% {
+    opacity: 1;
+    transform: translate3d(-3px, 0, 0);
+    filter: drop-shadow(0 0 6px rgba(225, 6, 0, 0.9));
+  }
+
+  100% {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pgSwipeHandVertical {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.92);
+  }
+
+  15% {
+    opacity: 1;
+    transform: translate3d(0, -10px, 0) scale(1);
+  }
+
+  68% {
+    opacity: 1;
+    transform: translate3d(0, 12px, 0) scale(1);
+  }
+
+  84% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.92);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.92);
+  }
+}
+
+@keyframes pgSwipeChevronVertical {
+
+  0%,
+  20% {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0);
+  }
+
+  55%,
+  75% {
+    opacity: 1;
+    transform: translate3d(0, 3px, 0);
+    filter: drop-shadow(0 0 6px rgba(225, 6, 0, 0.9));
+  }
+
+  100% {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Guard: Mobile Only & Reduced Motion */
+@media (min-width: 769px) {
+  .pg-swipe-guidance {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-swipe-guidance {
+    display: none !important;
+  }
+}
+
+/* =========================================================
+   SCENE 04 AURORA AMBIENT LIGHTING ANIMATION
+========================================================= */
+
+@keyframes scene04AuroraDrift {
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.92;
+  }
+
+  50% {
+    transform: translate3d(1.5%, -1.2%, 0) scale(1.025);
+    opacity: 1;
+  }
+}
+
+.scene04-aurora-glow {
+  animation: scene04AuroraDrift 16s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene04-aurora-glow {
+    animation: none !important;
+  }
+}
+
+/* =========================================================
+   SCENE 03 MOBILE SWIPE INDICATOR ATTENTION ANIMATION
+========================================================= */
+
+@keyframes scene03SwipeIndicatorAttention {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 14px rgba(225, 6, 0, 0.15);
+  }
+
+  8% {
+    transform: translate3d(-13.5px, 0, 0) scale(1.08);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 20px rgba(225, 6, 0, 0.45), 0 0 35px rgba(225, 6, 0, 0.20);
+  }
+
+  18% {
+    transform: translate3d(12px, 0, 0) scale(1.08);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 22px rgba(225, 6, 0, 0.48), 0 0 38px rgba(225, 6, 0, 0.22);
+  }
+
+  29% {
+    transform: translate3d(-11px, 0, 0) scale(1.05);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 22px rgba(225, 6, 0, 0.48), 0 0 38px rgba(225, 6, 0, 0.22);
+  }
+
+  40% {
+    transform: translate3d(9px, 0, 0) scale(1.03);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 20px rgba(225, 6, 0, 0.45), 0 0 35px rgba(225, 6, 0, 0.20);
+  }
+
+  52% {
+    transform: translate3d(-7px, 0, 0) scale(1.02);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 19px rgba(225, 6, 0, 0.42), 0 0 32px rgba(225, 6, 0, 0.18);
+  }
+
+  64% {
+    transform: translate3d(6px, 0, 0) scale(1.012);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 18px rgba(225, 6, 0, 0.38), 0 0 28px rgba(225, 6, 0, 0.16);
+  }
+
+  76% {
+    transform: translate3d(-4px, 0, 0) scale(1.006);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 16px rgba(225, 6, 0, 0.30), 0 0 24px rgba(225, 6, 0, 0.12);
+  }
+
+  87% {
+    transform: translate3d(2px, 0, 0) scale(1.002);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 15px rgba(225, 6, 0, 0.22);
+  }
+
+  95% {
+    transform: translate3d(-0.5px, 0, 0) scale(1);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 14px rgba(225, 6, 0, 0.16);
+  }
+
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 14px rgba(225, 6, 0, 0.15);
+  }
+}
+
+.scene03-swipe-indicator-attention {
+  animation: scene03SwipeIndicatorAttention 1.2s cubic-bezier(0.25, 1, 0.5, 1) 0s 1 both;
+  will-change: transform, box-shadow;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene03-swipe-indicator-attention {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .hero-credit-reveal {
+    transition: none !important;
+  }
+}
