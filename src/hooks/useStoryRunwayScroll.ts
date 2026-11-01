@@ -109,12 +109,12 @@ export function useStoryRunwayScroll(
     let desktopGestureTimer: ReturnType<typeof setTimeout> | null = null;
     let scrollSnapTimer: ReturnType<typeof setTimeout> | null = null;
 
-    // Dedicated touchpad gesture tracking state
+    // Dedicated lightweight touchpad gesture gate state
+    let touchpadGateLocked = false;
     let touchpadAccumulatorY = 0;
-    let touchpadGestureConsumed = false;
-    let touchpadGestureDirection = 0;
-    let lastTouchpadEventTime = 0;
-    let lastTouchpadDeltaY = 0;
+    let touchpadLockedDirection = 0;
+    let touchpadReverseAccumulatorY = 0;
+    let touchpadStreamActive = false;
     let touchpadSilenceTimer: ReturnType<typeof setTimeout> | null = null;
 
     const updateLayout = () => {
@@ -639,6 +639,13 @@ export function useStoryRunwayScroll(
           }
           desktopRafId = null;
           isDesktopAnimating = false;
+          // Re-arm touchpad gate promptly if the event stream has already silenced
+          if (!touchpadStreamActive) {
+            touchpadGateLocked = false;
+            touchpadAccumulatorY = 0;
+            touchpadReverseAccumulatorY = 0;
+            touchpadLockedDirection = 0;
+          }
         }
       };
 
@@ -659,6 +666,12 @@ export function useStoryRunwayScroll(
           if (scrollableDistance > 0) {
             programmaticScrollUntil = performance.now() + 150;
             window.scrollTo(0, targetP * scrollableDistance);
+          }
+          if (!touchpadStreamActive) {
+            touchpadGateLocked = false;
+            touchpadAccumulatorY = 0;
+            touchpadReverseAccumulatorY = 0;
+            touchpadLockedDirection = 0;
           }
           return;
         }
@@ -687,11 +700,17 @@ export function useStoryRunwayScroll(
         }
 
         // Distinguish mouse wheel vs laptop touchpad:
-        // Mouse wheels on desktop report deltaMode !== 0 (lines/pages) or large integer deltas (>= 50) with no horizontal deltaX.
-        // Touchpads emit streams of small pixel deltas (deltaMode === 0), often fractional or with subpixel horizontal drift.
+        // A physical mouse wheel on desktop reports deltaMode !== 0 (lines/pages) or discrete 100/120 notches
+        // while NOT in an active high-frequency touchpad gesture stream.
+        // Touchpads emit dense streams of pixel deltas (deltaMode === 0).
         const isMouseWheel =
-          e.deltaMode !== 0 ||
-          (Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY) && e.deltaX === 0);
+          !touchpadStreamActive &&
+          !touchpadGateLocked &&
+          (e.deltaMode !== 0 ||
+            (Math.abs(e.deltaY) >= 100 &&
+              Number.isInteger(e.deltaY) &&
+              e.deltaX === 0 &&
+              Math.abs(e.deltaY) % 50 === 0));
 
         if (isMouseWheel) {
           // Preserve established mouse-wheel handling exactly
@@ -723,54 +742,59 @@ export function useStoryRunwayScroll(
           return;
         }
 
-        // Laptop touchpad gesture processing
-        const now = performance.now();
-        const timeSinceLast = now - lastTouchpadEventTime;
-        lastTouchpadEventTime = now;
-
+        // Laptop touchpad gesture gate processing
         const currentDir = e.deltaY > 0 ? 1 : -1;
 
-        // Reset silence timer on every event in the stream
+        // Reset stream silence timer on every event in the stream.
+        // A silence gap (80ms of no wheel events) marks the physical end of the gesture and its momentum tail.
         if (touchpadSilenceTimer) {
           clearTimeout(touchpadSilenceTimer);
         }
+        touchpadStreamActive = true;
         touchpadSilenceTimer = setTimeout(() => {
-          touchpadGestureConsumed = false;
-          touchpadAccumulatorY = 0;
-          touchpadGestureDirection = 0;
-        }, 120);
+          touchpadStreamActive = false;
+          // When the event stream silences, re-arm the gate only if animation is settled.
+          // If animation is still gliding, the gate re-arms immediately upon animation completion.
+          if (!isDesktopAnimating) {
+            touchpadGateLocked = false;
+            touchpadAccumulatorY = 0;
+            touchpadReverseAccumulatorY = 0;
+            touchpadLockedDirection = 0;
+          }
+        }, 80);
 
-        // Boundary 1: Silence of >= 120ms between events indicates end of previous gesture
-        if (timeSinceLast > 120) {
-          touchpadGestureConsumed = false;
-          touchpadAccumulatorY = 0;
-          touchpadGestureDirection = 0;
+        const TOUCHPAD_THRESHOLD = 12;
+
+        // If the gate is locked for an active gesture, absorb all momentum/burst events.
+        // Only an intentional reverse swipe exceeding the deliberate threshold can trigger a step.
+        if (touchpadGateLocked) {
+          if (touchpadLockedDirection !== 0 && currentDir !== touchpadLockedDirection) {
+            touchpadReverseAccumulatorY += e.deltaY;
+            // Only trigger reversal if the opposite movement deliberately crosses the threshold.
+            // This prevents tiny liftoff recoil (e.g. -1px) from falsely resetting or triggering.
+            if (Math.abs(touchpadReverseAccumulatorY) >= TOUCHPAD_THRESHOLD) {
+              const reverseDir = touchpadReverseAccumulatorY > 0 ? 1 : -1;
+              touchpadAccumulatorY = 0;
+              touchpadReverseAccumulatorY = 0;
+              touchpadLockedDirection = reverseDir;
+              touchpadGateLocked = true;
+
+              const nextTarget = desktopTargetIndex + reverseDir;
+              if (nextTarget >= 0 && nextTarget < DESKTOP_TARGETS.length) {
+                animateDesktopTo(nextTarget);
+              }
+            }
+          } else {
+            // Movement continues in the primary direction; clear any reverse accumulation
+            touchpadReverseAccumulatorY = 0;
+          }
+
+          // In all cases, while gate is locked, absorb momentum and inertia bursts
+          return;
         }
 
-        // Boundary 2: Intentional direction reversal (inertia never reverses direction)
-        if (touchpadGestureDirection !== 0 && currentDir !== touchpadGestureDirection) {
-          touchpadGestureConsumed = false;
-          touchpadAccumulatorY = 0;
-          touchpadGestureDirection = currentDir;
-        }
-
-        // Boundary 3: Acceleration burst indicating a new swipe stroke after animation has settled
-        if (
-          touchpadGestureConsumed &&
-          !isDesktopAnimating &&
-          Math.abs(e.deltaY) >= 14 &&
-          Math.abs(e.deltaY) > Math.abs(lastTouchpadDeltaY) * 1.7
-        ) {
-          touchpadGestureConsumed = false;
-          touchpadAccumulatorY = 0;
-          touchpadGestureDirection = currentDir;
-        }
-
-        lastTouchpadDeltaY = e.deltaY;
-
-        // If this gesture has already triggered its step, or animation is actively gliding,
-        // absorb all remaining inertia events in the stream
-        if (touchpadGestureConsumed || isDesktopAnimating) {
+        // If animation is actively gliding, absorb events until animation settles
+        if (isDesktopAnimating) {
           return;
         }
 
@@ -778,12 +802,12 @@ export function useStoryRunwayScroll(
 
         // Deliberate threshold for touchpad: sensitive enough for slow gentle swipes,
         // yet resilient against micro-jitter (1-2px)
-        const TOUCHPAD_THRESHOLD = 12;
         if (Math.abs(touchpadAccumulatorY) >= TOUCHPAD_THRESHOLD) {
           const direction = touchpadAccumulatorY > 0 ? 1 : -1;
           touchpadAccumulatorY = 0;
-          touchpadGestureConsumed = true;
-          touchpadGestureDirection = direction;
+          touchpadReverseAccumulatorY = 0;
+          touchpadGateLocked = true;
+          touchpadLockedDirection = direction;
 
           const nextTarget = desktopTargetIndex + direction;
           if (nextTarget >= 0 && nextTarget < DESKTOP_TARGETS.length) {
@@ -860,7 +884,13 @@ export function useStoryRunwayScroll(
       };
 
       const handleDesktopScroll = () => {
-        if (performance.now() < programmaticScrollUntil || isDesktopAnimating || desktopRafId !== null) {
+        if (
+          touchpadStreamActive ||
+          touchpadGateLocked ||
+          performance.now() < programmaticScrollUntil ||
+          isDesktopAnimating ||
+          desktopRafId !== null
+        ) {
           return;
         }
 

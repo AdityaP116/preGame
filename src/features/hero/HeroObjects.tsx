@@ -1,8 +1,9 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { lazy, Suspense, useRef, useEffect, useState } from 'react';
 import * as THREE from 'three';
 
 import { useExperienceStore } from '../../store/useExperienceStore';
+import { useDeviceClass } from '../../hooks/useDeviceClass';
 
 import { HeroDice } from './HeroDice';
 import { HeroEnvironment } from './HeroEnvironment';
@@ -11,7 +12,7 @@ import { HeroLogo } from './HeroLogo';
 import { HeroParticles } from './HeroParticles';
 
 import { MoneyTransition } from '../prize/MoneyTransition';
-import { PrizeReveal } from '../prize/PrizeReveal';
+import { PrizeReveal, preloadPrizeAssets } from '../prize/PrizeReveal';
 
 const DiscoBall = lazy(() => import('../story/3d/DiscoBall').then((m) => ({ default: m.DiscoBall })));
 const ChampagneBottle = lazy(() => import('../story/3d/ChampagneBottle').then((m) => ({ default: m.ChampagneBottle })));
@@ -270,29 +271,72 @@ function DiceFadeWrapper() {
  */
 
 export function HeroObjects() {
-  // Background idle & scroll-triggered prefetch for Scene 03 DiscoBall assets
+  const { gl } = useThree();
+  const deviceClass = useDeviceClass();
+  const isMobile = deviceClass === 'mobile';
+
+  // Targeted one-step-ahead 3D asset preloader
   useEffect(() => {
     let idleId: number | null = null;
     let timerId: ReturnType<typeof setTimeout> | null = null;
+    const preloaded = new Set<string>();
 
-    const startPreload = () => {
-      import('../story/3d/DiscoBall').then((m) => {
-        m.preloadDiscoBallAssets?.(typeof window !== 'undefined' && window.innerWidth <= 768);
-      });
+    const prefetchStage = (sceneIdx: number) => {
+      // Scene 00 (Hero initial) -> Preload Prize Reveal textures
+      if (sceneIdx === 0 && !preloaded.has('prize')) {
+        preloaded.add('prize');
+        preloadPrizeAssets(isMobile);
+      }
+      // Scene 01 (Prize) -> Preload DiscoBall
+      else if (sceneIdx === 1 && !preloaded.has('disco')) {
+        preloaded.add('disco');
+        import('../story/3d/DiscoBall').then((m) => {
+          m.preloadDiscoBallAssets?.(isMobile);
+        });
+      }
+      // Scene 02 (Manifesto) -> Preload ChampagneBottle textures and geometries
+      else if (sceneIdx === 2 && !preloaded.has('champagne')) {
+        preloaded.add('champagne');
+        import('../story/3d/ChampagneBottle').then((m) => {
+          m.preloadChampagneBottleAssets?.(isMobile, gl);
+        });
+      }
+      // Scene 04 (Dares) -> Preload Scene06Stage3D
+      else if (sceneIdx === 4 && !preloaded.has('scene06')) {
+        preloaded.add('scene06');
+        import('../story/3d/Scene06Stage3D');
+      }
     };
 
-    if (typeof window !== 'undefined') {
-      if ('requestIdleCallback' in window) {
-        idleId = (window as any).requestIdleCallback(startPreload, { timeout: 2500 });
-      } else {
-        timerId = setTimeout(startPreload, 1200);
+    const schedulePrefetch = (sceneIdx: number) => {
+      if (idleId !== null && 'cancelIdleCallback' in window) {
+        (window as any).cancelIdleCallback(idleId);
+        idleId = null;
       }
-    }
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
 
-    const unsubscribe = useExperienceStore.subscribe((state) => {
-      if (state.scrollProgress > 0.01 || state.activeSceneIndex >= 1) {
-        startPreload();
-        unsubscribe();
+      if (typeof window !== 'undefined') {
+        if ('requestIdleCallback' in window) {
+          idleId = (window as any).requestIdleCallback(
+            () => prefetchStage(sceneIdx),
+            { timeout: 1500 }
+          );
+        } else {
+          timerId = setTimeout(() => prefetchStage(sceneIdx), 400);
+        }
+      }
+    };
+
+    schedulePrefetch(useExperienceStore.getState().activeSceneIndex);
+
+    let lastScene = useExperienceStore.getState().activeSceneIndex;
+    const unsub = useExperienceStore.subscribe((state) => {
+      if (state.activeSceneIndex !== lastScene) {
+        lastScene = state.activeSceneIndex;
+        schedulePrefetch(lastScene);
       }
     });
 
@@ -303,9 +347,9 @@ export function HeroObjects() {
       if (timerId !== null) {
         clearTimeout(timerId);
       }
-      unsubscribe();
+      unsub();
     };
-  }, []);
+  }, [gl, isMobile]);
 
   return (
     <group>
@@ -372,7 +416,7 @@ export function HeroObjects() {
       </SceneMountManager>
 
       <Suspense fallback={null}>
-        <SceneMountManager targetIndices={[1, 2]}>
+        <SceneMountManager targetIndices={[2]}>
           <DiscoBall />
         </SceneMountManager>
       </Suspense>

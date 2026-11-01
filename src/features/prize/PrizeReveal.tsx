@@ -173,6 +173,24 @@ function PremiumHeadline() {
  * ==============================================================
  */
 
+export function preloadPrizeAssets(isMobile = false) {
+  if (typeof window === 'undefined') return;
+  const path = isMobile
+    ? '/assets/brand/grand-prize-transparent-mobile.png'
+    : '/assets/brand/grand-prize-transparent.png';
+  try {
+    const img1 = new Image();
+    img1.src = path;
+    if (img1.decode) img1.decode().catch(() => {});
+
+    const img2 = new Image();
+    img2.src = '/assets/brand/grand-prize-text.png';
+    if (img2.decode) img2.decode().catch(() => {});
+  } catch {
+    // Graceful fallback
+  }
+}
+
 export function PrizeReveal() {
   const deviceClass = useDeviceClass();
   const isMobile = deviceClass === 'mobile';

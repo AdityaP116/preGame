@@ -171,7 +171,7 @@ export function HeroLogo() {
       clickCountRef.current = 1;
     }
 
-    if (clickCountRef.current === 4) {
+    if (clickCountRef.current === 5) {
       clickCountRef.current = 0;
       setShowCredit(true);
 
@@ -180,7 +180,7 @@ export function HeroLogo() {
       }
       hideTimeoutRef.current = setTimeout(() => {
         setShowCredit(false);
-      }, 5000);
+      }, 2500);
     }
   }, []);
 

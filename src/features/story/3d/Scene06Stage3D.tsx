@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useExperienceStore } from '../../../store/useExperienceStore';
 import { Scene06SmokeFloor } from './Scene06SmokeFloor';
@@ -17,9 +17,43 @@ import { Scene06SmokeFloor } from './Scene06SmokeFloor';
  */
 
 export function Scene06Stage3D() {
+  const { gl, camera } = useThree();
+  const compiledRef = useRef(false);
   const groupRef = useRef<THREE.Group>(null);
   const portalLightRef = useRef<THREE.PointLight>(null);
   const floorLightRef = useRef<THREE.PointLight>(null);
+
+  useEffect(() => {
+    if (compiledRef.current || !groupRef.current) return;
+    let idleId: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
+    const doCompile = () => {
+      if (groupRef.current && !compiledRef.current) {
+        try {
+          gl.compile(groupRef.current, camera);
+          compiledRef.current = true;
+        } catch {
+          // Graceful fallback
+        }
+      }
+    };
+
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      idleId = (window as any).requestIdleCallback(doCompile, { timeout: 1500 });
+    } else {
+      timerId = setTimeout(doCompile, 200);
+    }
+
+    return () => {
+      if (idleId !== null && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+        (window as any).cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) {
+        clearTimeout(timerId);
+      }
+    };
+  }, [gl, camera]);
 
   useFrame((state) => {
     const { activeSceneIndex, sceneProgresses } = useExperienceStore.getState();

@@ -275,15 +275,17 @@ function createLuxuryLabelTextures(): {
     mCtx.fillStyle = '#000000'; // Zero metalness (organic paper)
     mCtx.fillRect(0, 0, 2048, 1024);
 
-    // Subtle paper fiber grain
+    // Subtle paper fiber grain via direct pixel buffer manipulation
+    const imgData = bCtx.getImageData(0, 0, 2048, 1024);
+    const data32 = new Uint32Array(imgData.data.buffer);
     const fiberCount = 8000;
     for (let i = 0; i < fiberCount; i++) {
-      const rx = Math.random() * 2048;
-      const ry = Math.random() * 1024;
-      const val = 120 + Math.floor(Math.random() * 25);
-      bCtx.fillStyle = `rgb(${val}, ${val}, ${val})`;
-      bCtx.fillRect(rx, ry, 1.5, 1.5);
+      const rx = (Math.random() * 2047) | 0;
+      const ry = (Math.random() * 1023) | 0;
+      const val = 120 + ((Math.random() * 25) | 0);
+      data32[ry * 2048 + rx] = (255 << 24) | (val << 16) | (val << 8) | val;
     }
+    bCtx.putImageData(imgData, 0, 0);
 
     // Helper to draw embossed gold paths on all 4 texture channels simultaneously
     const drawEmbossed = (
@@ -739,27 +741,24 @@ function createFoilWrapperProfile(): THREE.Vector2[] {
   return pts;
 }
 
-export function ChampagneBottle() {
-  const deviceClass = useDeviceClass();
-  const isMobile = deviceClass === 'mobile';
+let cachedBottleTextures: {
+  corkMap: THREE.CanvasTexture;
+  corkBump: THREE.CanvasTexture;
+  foilMap: THREE.CanvasTexture;
+  foilBump: THREE.CanvasTexture;
+  labelMap: THREE.CanvasTexture;
+  labelBump: THREE.CanvasTexture;
+  labelRoughness: THREE.CanvasTexture;
+  labelMetalness: THREE.CanvasTexture;
+} | null = null;
 
-  const { gl, camera, scene } = useThree();
-  const compiled = useRef(false);
+let cachedBottleGeometries: {
+  desktop: { glassGeo: THREE.BufferGeometry; corkGeo: THREE.BufferGeometry; foilGeo: THREE.BufferGeometry; labelGeo: THREE.BufferGeometry } | null;
+  mobile: { glassGeo: THREE.BufferGeometry; corkGeo: THREE.BufferGeometry; foilGeo: THREE.BufferGeometry; labelGeo: THREE.BufferGeometry } | null;
+} = { desktop: null, mobile: null };
 
-  // Environment reflections preset (cached instantly from Drei, material-only)
-  const envMap = useEnvironment({ preset: 'studio' });
-
-  // Procedural texture generation (executed once on mount via useMemo)
-  const {
-    corkMap,
-    corkBump,
-    foilMap,
-    foilBump,
-    labelMap,
-    labelBump,
-    labelRoughness,
-    labelMetalness,
-  } = useMemo(() => {
+export function getChampagneBottleTextures() {
+  if (!cachedBottleTextures) {
     const { corkMap: cMap, corkBump: cBump } = createCorkTexture();
     const { foilMap: fMap, foilBump: fBump } = createFoilTextures();
     const {
@@ -769,7 +768,7 @@ export function ChampagneBottle() {
       labelMetalness: lMetal,
     } = createLuxuryLabelTextures();
 
-    return {
+    cachedBottleTextures = {
       corkMap: cMap,
       corkBump: cBump,
       foilMap: fMap,
@@ -779,10 +778,13 @@ export function ChampagneBottle() {
       labelRoughness: lRough,
       labelMetalness: lMetal,
     };
-  }, [isMobile]);
+  }
+  return cachedBottleTextures;
+}
 
-  // Construct geometries (dense cylindrical curvature on all devices)
-  const { glassGeo, corkGeo, foilGeo, labelGeo } = useMemo(() => {
+export function getChampagneBottleGeometries(isMobile: boolean) {
+  const key = isMobile ? 'mobile' : 'desktop';
+  if (!cachedBottleGeometries[key]) {
     // 1. True Double-Walled Solid Glass Lathe
     const bottlePts = createDoubleWalledBottleProfile();
     const gGeo = new THREE.LatheGeometry(bottlePts, isMobile ? 64 : 72);
@@ -816,29 +818,44 @@ export function ChampagneBottle() {
     );
     lGeo.computeVertexNormals();
 
-    return { glassGeo: gGeo, corkGeo: cGeo, foilGeo: fGeo, labelGeo: lGeo };
-  }, [isMobile]);
+    cachedBottleGeometries[key] = { glassGeo: gGeo, corkGeo: cGeo, foilGeo: fGeo, labelGeo: lGeo };
+  }
+  return cachedBottleGeometries[key]!;
+}
 
-  // Ensure all manually created procedural resources are disposed on unmount
-  useEffect(() => {
-    return () => {
-      // Dispose procedural textures
-      corkMap.dispose();
-      corkBump.dispose();
-      foilMap.dispose();
-      foilBump.dispose();
-      labelMap.dispose();
-      labelBump.dispose();
-      labelRoughness.dispose();
-      labelMetalness.dispose();
+export function preloadChampagneBottleAssets(isMobile = false, gl?: THREE.WebGLRenderer) {
+  if (typeof window === 'undefined') return;
+  try {
+    useEnvironment.preload({ preset: 'studio' });
+    const textures = getChampagneBottleTextures();
+    getChampagneBottleGeometries(isMobile);
+    if (gl) {
+      gl.initTexture(textures.corkMap);
+      gl.initTexture(textures.corkBump);
+      gl.initTexture(textures.foilMap);
+      gl.initTexture(textures.foilBump);
+      gl.initTexture(textures.labelMap);
+      gl.initTexture(textures.labelBump);
+      gl.initTexture(textures.labelRoughness);
+      gl.initTexture(textures.labelMetalness);
+    }
+  } catch {
+    // Graceful fallback in non-standard execution contexts
+  }
+}
 
-      // Dispose procedural geometries
-      glassGeo.dispose();
-      corkGeo.dispose();
-      foilGeo.dispose();
-      labelGeo.dispose();
-    };
-  }, [
+export function ChampagneBottle() {
+  const deviceClass = useDeviceClass();
+  const isMobile = deviceClass === 'mobile';
+
+  const { gl, camera, scene } = useThree();
+  const compiled = useRef(false);
+
+  // Environment reflections preset (cached instantly from Drei, material-only)
+  const envMap = useEnvironment({ preset: 'studio' });
+
+  // Procedural texture generation (cached singleton at module level)
+  const {
     corkMap,
     corkBump,
     foilMap,
@@ -847,11 +864,13 @@ export function ChampagneBottle() {
     labelBump,
     labelRoughness,
     labelMetalness,
-    glassGeo,
-    corkGeo,
-    foilGeo,
-    labelGeo,
-  ]);
+  } = useMemo(() => getChampagneBottleTextures(), []);
+
+  // Construct geometries (cached singleton per device class)
+  const { glassGeo, corkGeo, foilGeo, labelGeo } = useMemo(
+    () => getChampagneBottleGeometries(isMobile),
+    [isMobile]
+  );
 
   /*
    * ==========================================================================
@@ -908,12 +927,12 @@ export function ChampagneBottle() {
     // to keep initial startup CPU/GPU load near zero.
     if (isMobile) return;
 
-    // Quietly pre-compile shaders on desktop only when truly idle on Scene 01
+    // Quietly pre-compile shaders when mounted and idle
     const timer = setTimeout(() => {
       const runCompile = () => {
-        // Do not compile if user is already actively scrolling
+        // Do not compile if user is already actively scrolling rapidly
         const state = useExperienceStore.getState();
-        if (state.activeSceneIndex > 0 || state.scrollVelocity > 0.05) return;
+        if (state.scrollVelocity > 0.1) return;
         if (rootGroup.current && !compiled.current) {
           gl.compile(rootGroup.current, camera, scene);
           compiled.current = true;
@@ -921,11 +940,11 @@ export function ChampagneBottle() {
       };
 
       if ('requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(runCompile);
+        (window as any).requestIdleCallback(runCompile, { timeout: 1500 });
       } else {
         runCompile();
       }
-    }, 1500);
+    }, 400);
 
     return () => clearTimeout(timer);
   }, [gl, camera, scene, isMobile]);

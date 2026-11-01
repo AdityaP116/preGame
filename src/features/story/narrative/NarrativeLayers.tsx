@@ -36,31 +36,60 @@ const Scene06Apply = lazy(() =>
 export function NarrativeLayers() {
   const activeSceneIndex = useExperienceStore((state) => state.activeSceneIndex);
 
-  // Background idle & scroll-triggered prefetch of off-screen narrative scenes
+  // Targeted one-step-ahead cancellable prefetch of off-screen narrative scenes
   useEffect(() => {
     let idleId: number | null = null;
     let timerId: ReturnType<typeof setTimeout> | null = null;
+    const preloaded = new Set<number>();
 
-    const prefetchNextScenes = () => {
-      import('./Scene03Manifesto');
-      import('./Scene04HowItWorks');
-      import('./Scene05Dares');
-      import('./Scene06Apply');
+    const prefetchForScene = (sceneIndex: number) => {
+      // One step ahead: prefetch next scene's DOM narrative chunk
+      if ((sceneIndex === 0 || sceneIndex === 1) && !preloaded.has(2)) {
+        preloaded.add(2);
+        import('./Scene03Manifesto');
+      } else if (sceneIndex === 2 && !preloaded.has(3)) {
+        preloaded.add(3);
+        import('./Scene04HowItWorks');
+      } else if (sceneIndex === 3 && !preloaded.has(4)) {
+        preloaded.add(4);
+        import('./Scene05Dares');
+      } else if (sceneIndex === 4 && !preloaded.has(5)) {
+        preloaded.add(5);
+        import('./Scene06Apply');
+      }
     };
 
-    if (typeof window !== 'undefined') {
-      if ('requestIdleCallback' in window) {
-        idleId = (window as any).requestIdleCallback(prefetchNextScenes, { timeout: 2500 });
-      } else {
-        timerId = setTimeout(prefetchNextScenes, 1200);
+    const schedulePrefetch = (sceneIndex: number) => {
+      if (idleId !== null && 'cancelIdleCallback' in window) {
+        (window as any).cancelIdleCallback(idleId);
+        idleId = null;
       }
-    }
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
 
-    // Also trigger prefetch if user scrolls before idle fires
+      if (typeof window !== 'undefined') {
+        if ('requestIdleCallback' in window) {
+          idleId = (window as any).requestIdleCallback(
+            () => prefetchForScene(sceneIndex),
+            { timeout: 2000 }
+          );
+        } else {
+          timerId = setTimeout(() => prefetchForScene(sceneIndex), 800);
+        }
+      }
+    };
+
+    // Initial check for current scene
+    schedulePrefetch(useExperienceStore.getState().activeSceneIndex);
+
+    // Subscribe to scene transitions to preload the subsequent scene
+    let lastScene = useExperienceStore.getState().activeSceneIndex;
     const unsubscribe = useExperienceStore.subscribe((state) => {
-      if (state.scrollProgress > 0.02 || state.activeSceneIndex >= 1) {
-        prefetchNextScenes();
-        unsubscribe();
+      if (state.activeSceneIndex !== lastScene) {
+        lastScene = state.activeSceneIndex;
+        schedulePrefetch(lastScene);
       }
     });
 

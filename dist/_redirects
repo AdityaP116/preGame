@@ -1,3 +1,0 @@
-# Ensure static asset requests that do not exist return 404 rather than HTML fallback
-/assets/*  /404  404
-/*  /index.html  200
