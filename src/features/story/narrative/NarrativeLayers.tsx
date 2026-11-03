@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Scene01Hero } from './Scene01Hero';
 import { Scene02Prize } from './Scene02Prize';
 import { useExperienceStore } from '../../../store/useExperienceStore';
+import { useDeviceClass } from '../../../hooks/useDeviceClass';
 
 const Scene03Manifesto = lazy(() =>
   import('./Scene03Manifesto').then((m) => ({ default: m.Scene03Manifesto }))
@@ -35,6 +36,7 @@ const Scene06Apply = lazy(() =>
 
 export function NarrativeLayers() {
   const activeSceneIndex = useExperienceStore((state) => state.activeSceneIndex);
+  const isMobile = useDeviceClass() === 'mobile';
 
   // Targeted one-step-ahead cancellable prefetch of off-screen narrative scenes
   useEffect(() => {
@@ -120,7 +122,17 @@ export function NarrativeLayers() {
       <Suspense fallback={null}>
         {activeSceneIndex >= 1 && activeSceneIndex <= 3 && <Scene03Manifesto />}
         {activeSceneIndex >= 2 && activeSceneIndex <= 4 && <Scene04HowItWorks />}
-        {activeSceneIndex >= 3 && activeSceneIndex <= 5 && <Scene05Dares />}
+        {activeSceneIndex >= 3 && activeSceneIndex <= 5 && (
+          isMobile && activeSceneIndex === 3 ? (
+            // Scene 05 is mounted as Scene 04 enters. Isolate its cold lazy load so
+            // its Suspense fallback cannot replace/remount Scene 04 on first visit.
+            <Suspense fallback={null}>
+              <Scene05Dares />
+            </Suspense>
+          ) : (
+            <Scene05Dares />
+          )
+        )}
         {activeSceneIndex >= 4 && <Scene06Apply />}
       </Suspense>
     </div>
