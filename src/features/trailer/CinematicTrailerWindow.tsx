@@ -21,7 +21,7 @@ export interface CinematicTrailerWindowProps {
 export type TrailerViewMode = 'normal' | 'maximized' | 'minimized';
 
 const DEFAULT_POSTER_SRC = '/assets/images/trailer-poster.webp';
-export const DEFAULT_TRAILER_YOUTUBE_ID = 'sDM7nh6L-xo';
+export const DEFAULT_TRAILER_YOUTUBE_ID = 'C0ObuvvAvms';
 
 /**
  * Extracts an 11-character YouTube video ID from various formats:
@@ -91,7 +91,7 @@ function resolveYouTubeId(propId?: string, propUrl?: string): string | null {
     }
   }
 
-  // Fallback default: sDM7nh6L-xo
+  // Fallback default: C0ObuvvAvms
   return DEFAULT_TRAILER_YOUTUBE_ID;
 }
 
