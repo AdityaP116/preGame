@@ -872,14 +872,14 @@ function HeroCard({
 
 const MOBILE_CARD_TEXTURE_PATHS = [
   '/assets/images/cards/pregame-card-back-mobile.png',
-  '/assets/images/cards/pregame-card-joker-mobile.png',
-  '/assets/images/cards/pregame-card-king-mobile.png',
+  '/assets/images/cards/pregame-card-joker-mobile.webp',
+  '/assets/images/cards/pregame-card-king-mobile.webp',
 ] as const;
 
 const DESKTOP_CARD_TEXTURE_PATHS = [
   '/assets/images/cards/pregame-card-back.png',
-  '/assets/images/cards/pregame-card-joker.png',
-  '/assets/images/cards/pregame-card-king.png',
+  '/assets/images/cards/pregame-card-joker.webp',
+  '/assets/images/cards/pregame-card-king.webp',
 ] as const;
 
 // Eagerly warm Drei texture cache so useTexture resolves immediately on mount without suspending
