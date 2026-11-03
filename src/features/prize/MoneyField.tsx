@@ -249,7 +249,7 @@ function createNote(
 }
 
 export function MoneyField() {
-  const texture = useTexture('/assets/images/rs500-note.webp');
+  const texture = useTexture('/assets/images/rs500-note.png');
 
   const deviceClass = useDeviceClass();
   const isMobile = deviceClass === 'mobile';
@@ -733,5 +733,5 @@ export function MoneyField() {
 }
 
 if (typeof window !== 'undefined') {
-  useTexture.preload('/assets/images/rs500-note.webp');
+  useTexture.preload('/assets/images/rs500-note.png');
 }

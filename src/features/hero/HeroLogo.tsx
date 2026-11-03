@@ -17,8 +17,8 @@ export function HeroLogo() {
   const isMobile = deviceClass === 'mobile';
 
   const logoTexturePath = isMobile
-    ? '/assets/brand/pregame-logo-mobile.webp'
-    : '/assets/brand/pregame-logo.webp';
+    ? '/assets/brand/pregame-logo-mobile.png'
+    : '/assets/brand/pregame-logo.png';
   const texture = useTexture(logoTexturePath);
 
   texture.colorSpace =
@@ -402,8 +402,8 @@ export function HeroLogo() {
 
 if (typeof window !== 'undefined') {
   if (window.innerWidth < 768) {
-    useTexture.preload('/assets/brand/pregame-logo-mobile.webp');
+    useTexture.preload('/assets/brand/pregame-logo-mobile.png');
   } else {
-    useTexture.preload('/assets/brand/pregame-logo.webp');
+    useTexture.preload('/assets/brand/pregame-logo.png');
   }
 }
