@@ -139,6 +139,7 @@ export function Scene04HowItWorks() {
         }
 
         if (prevHidden.current) {
+          rootRef.current.style.display = 'block';
           rootRef.current.style.visibility = 'visible';
           prevHidden.current = false;
         }
@@ -192,6 +193,7 @@ export function Scene04HowItWorks() {
       // If at or past Scene 04 (sp > MOBILE_TARGETS[3])
       if (activeSceneIndex === 3) {
         if (prevHidden.current && rootRef.current) {
+          rootRef.current.style.display = 'block';
           rootRef.current.style.visibility = 'visible';
           prevHidden.current = false;
         }
@@ -224,13 +226,6 @@ export function Scene04HowItWorks() {
             rootRef.current.style.visibility = 'hidden';
             rootRef.current.style.pointerEvents = 'none';
             rootRef.current.style.display = 'none';
-            for (let i = 0; i < 3; i++) {
-              const cardEl = cardRefs.current[i];
-              if (cardEl) {
-                cardEl.style.pointerEvents = 'none';
-                cardEl.style.visibility = 'hidden';
-              }
-            }
             prevHidden.current = true;
             prevMasterOpacity.current = 0;
           }
