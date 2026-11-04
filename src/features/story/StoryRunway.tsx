@@ -1,18 +1,23 @@
-import { useRef, useEffect, useCallback } from 'react';
+import { useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useStoryRunwayScroll } from '../../hooks/useStoryRunwayScroll';
-import { HeroScene } from '../hero/HeroScene';
 import { Navigation } from '../../components/layout/Navigation';
 import { NarrativeLayers } from './narrative/NarrativeLayers';
 import { Scene04AuroraBackground } from './narrative/Scene04AuroraBackground';
-import { lazy, Suspense } from 'react';
+import { useUIStore } from '../../store/useUIStore';
+import { useExperienceStore } from '../../store/useExperienceStore';
+import { STORY_SCENES } from './story.types';
+
+// Lazy-load HeroScene so Three.js / R3F code splits into its own async chunk.
+// The <Suspense fallback={null}> wrapper below is already in place.
+// This keeps the main bundle free of ~600 KiB Three.js parse cost on first load.
+const HeroScene = lazy(() =>
+  import('../hero/HeroScene').then((m) => ({ default: m.HeroScene }))
+);
 
 const CinematicTrailerWindow = lazy(() => import('../trailer/CinematicTrailerWindow').then(m => ({ default: m.CinematicTrailerWindow })));
 const AboutPregameOverlay = lazy(() => import('../about/AboutPregameOverlay').then(m => ({ default: m.AboutPregameOverlay })));
 const ApplicationForm = lazy(() => import('../application/ApplicationForm').then(m => ({ default: m.ApplicationForm })));
 const DaresListOverlay = lazy(() => import('../dares/DaresListOverlay').then(m => ({ default: m.DaresListOverlay })));
-import { useUIStore } from '../../store/useUIStore';
-import { useExperienceStore } from '../../store/useExperienceStore';
-import { STORY_SCENES } from './story.types';
 
 export function StoryRunway() {
   const runwayRef = useRef<HTMLElement>(null);
