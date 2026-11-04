@@ -51,10 +51,14 @@ export function Scene04AuroraBackground() {
             Math.max(0, (sp - MOBILE_TARGETS[2]) / (MOBILE_TARGETS[3] - MOBILE_TARGETS[2]))
           );
           opacity = progress03To04;
+        } else if (sp >= MOBILE_TARGETS[6]) {
+          const progress04To05 = Math.min(
+            1,
+            Math.max(0, (sp - MOBILE_TARGETS[6]) / (MOBILE_TARGETS[7] - MOBILE_TARGETS[6]))
+          );
+          opacity = Math.max(0, 1 - progress04To05);
         } else if (activeSceneIndex === 3) {
           opacity = 1;
-        } else if (activeSceneIndex === 4) {
-          opacity = Math.max(0, 1 - pNext / 0.16);
         }
       } else {
         if (activeSceneIndex === 2 && pPrev > 0.90) {

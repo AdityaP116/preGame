@@ -1,8 +1,9 @@
-import { useMemo, useCallback, useRef, useState } from 'react';
+import { useEffect, useMemo, useCallback, useRef, useState } from 'react';
 import { useExperienceStore } from '../../../store/useExperienceStore';
 import { useUIStore } from '../../../store/useUIStore';
 import { useDeviceClass } from '../../../hooks/useDeviceClass';
 import { soundManager } from '../../../lib/soundManager';
+import { MOBILE_TARGETS } from '../story.types';
 
 /* ==============================================================
  * SCENE 05 — DARES / CHALLENGES (DOM NARRATIVE LAYER)
@@ -149,9 +150,19 @@ export function Scene05Dares() {
   const pNext = useExperienceStore((state) => state.sceneProgresses[5] ?? 0);
   const scene05MobileIndex = useExperienceStore((state) => state.scene05MobileIndex);
 
+  const rootRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const lastTriggerTimeRef = useRef<number>(0);
   const [isPressed, setIsPressed] = useState(false);
+
+  // Initial mobile transition progress from Scene 04
+  const currentStoryProgress = isMobile ? useExperienceStore.getState().storyProgress : 0;
+  const initialMobileHandoff = isMobile
+    ? Math.min(1, Math.max(0, (currentStoryProgress - MOBILE_TARGETS[6]) / (MOBILE_TARGETS[7] - MOBILE_TARGETS[6])))
+    : 0;
+  const initialMobileEaseT = initialMobileHandoff * initialMobileHandoff * (3 - 2 * initialMobileHandoff);
+  const initialMobileGlideY = (1 - initialMobileEaseT) * 70;
+  const initialMobileOpacity = initialMobileHandoff < 0.005 ? 0 : Math.min(1, initialMobileEaseT * 1.25);
 
   const handleOpenDaresList = useCallback((e?: React.SyntheticEvent | Event) => {
     if (e) {
@@ -232,6 +243,10 @@ export function Scene05Dares() {
   // Master fade envelope
   const masterOpacity = useMemo(() => {
     if (activeSceneIndex === 4) {
+      if (isMobile) {
+        if (handoffT > 0) return Math.max(0, 1 - smoothstep(0.0, 0.80, easeHandoff));
+        return 1;
+      }
       if (p < 0.12) return smoothstep(0.0, 0.12, p);
       if (handoffT > 0) return Math.max(0, 1 - smoothstep(0.0, 0.80, easeHandoff));
       return 1;
@@ -243,10 +258,95 @@ export function Scene05Dares() {
       return 0;
     }
     return 0;
-  }, [activeSceneIndex, p, handoffT, easeHandoff]);
+  }, [activeSceneIndex, isMobile, p, handoffT, easeHandoff]);
 
-  if (masterOpacity <= 0.005) {
-    return null; // Skip expensive layout math if entirely hidden
+  // Synchronized mobile entrance/exit subscription
+  useEffect(() => {
+    if (!isMobile) return;
+    const el = rootRef.current;
+    if (!el) return;
+
+    let prevHandoff = -1;
+
+    const updateMobileState = () => {
+      const state = useExperienceStore.getState();
+      const activeIdx = state.activeSceneIndex;
+      const sp = state.storyProgress;
+
+      if (activeIdx < 3 || activeIdx > 5) {
+        el.style.opacity = '0';
+        el.style.visibility = 'hidden';
+        el.style.pointerEvents = 'none';
+        return;
+      }
+
+      // If user is at or before Scene 04 Card 3 transition
+      if (sp <= MOBILE_TARGETS[6]) {
+        if (prevHandoff !== 0) {
+          el.style.opacity = '0';
+          el.style.visibility = 'hidden';
+          el.style.pointerEvents = 'none';
+          el.style.transform = 'translate3d(0, 70vh, 0)';
+          prevHandoff = 0;
+        }
+        return;
+      }
+
+      // Transition from Scene 04 to Scene 05: sp between MOBILE_TARGETS[6] and MOBILE_TARGETS[7]
+      if (sp > MOBILE_TARGETS[6] && sp <= MOBILE_TARGETS[7]) {
+        const t = Math.min(
+          1,
+          Math.max(0, (sp - MOBILE_TARGETS[6]) / (MOBILE_TARGETS[7] - MOBILE_TARGETS[6]))
+        );
+        const easeT = t * t * (3 - 2 * t);
+        const currentOpacity = Math.min(1, easeT * 1.25);
+        const mobileGlideY = (1 - easeT) * 70;
+
+        prevHandoff = t;
+        if (currentOpacity <= 0.005) {
+          el.style.opacity = '0';
+          el.style.visibility = 'hidden';
+          el.style.pointerEvents = 'none';
+          el.style.transform = `translate3d(0, ${mobileGlideY.toFixed(1)}vh, 0)`;
+          return;
+        }
+
+        el.style.visibility = 'visible';
+        el.style.display = 'flex';
+        el.style.opacity = currentOpacity.toFixed(3);
+        el.style.transform = `translate3d(0, ${mobileGlideY.toFixed(1)}vh, 0)`;
+        el.style.pointerEvents = 'none';
+        return;
+      }
+
+      // Settled in Scene 05 (sp > MOBILE_TARGETS[7])
+      if (activeIdx === 4 && handoffT === 0) {
+        if (prevHandoff !== 1) {
+          el.style.visibility = 'visible';
+          el.style.display = 'flex';
+          el.style.opacity = '1';
+          el.style.transform = 'translate3d(0, 0vh, 0)';
+          el.style.pointerEvents = 'none';
+          prevHandoff = 1;
+        }
+        return;
+      }
+
+      if (handoffT > 0) {
+        el.style.transform = 'translate3d(0, 0vh, 0)';
+        el.style.opacity = masterOpacity.toFixed(3);
+        el.style.visibility = masterOpacity > 0.005 ? 'visible' : 'hidden';
+        el.style.pointerEvents = 'none';
+      }
+    };
+
+    updateMobileState();
+    const unsubscribe = useExperienceStore.subscribe(updateMobileState);
+    return () => unsubscribe();
+  }, [isMobile, handoffT, masterOpacity]);
+
+  if (!isMobile && masterOpacity <= 0.005) {
+    return null; // Skip expensive layout math if entirely hidden on desktop
   }
 
   /* ============================================================
@@ -319,6 +419,7 @@ export function Scene05Dares() {
 
   return (
     <div
+      ref={rootRef}
       className="scene-layer scene-layer--05"
       style={{
         position: 'absolute',
@@ -329,10 +430,13 @@ export function Scene05Dares() {
         justifyContent: isMobile ? 'flex-start' : 'center',
         alignItems: 'center',
         padding: isMobile ? '80px 10px 12px' : 'clamp(16px, 2.5vh, 28px) clamp(20px, 3.5vw, 48px)',
-        opacity: masterOpacity,
+        opacity: isMobile ? initialMobileOpacity : masterOpacity,
+        visibility: isMobile ? (initialMobileOpacity <= 0.005 ? 'hidden' : 'visible') : undefined,
         overflow: 'hidden',
         zIndex: 35,
-        transform: `translate3d(calc(${exitTravelX.toFixed(2)}vw + ${entryTravelX.toFixed(1)}px), 0, 0)`,
+        transform: isMobile
+          ? `translate3d(0, ${initialMobileGlideY.toFixed(1)}vh, 0)`
+          : `translate3d(calc(${exitTravelX.toFixed(2)}vw + ${entryTravelX.toFixed(1)}px), 0, 0)`,
         willChange: 'transform, opacity',
       }}
     >
@@ -345,7 +449,9 @@ export function Scene05Dares() {
           flexDirection: 'column',
           alignItems: 'center',
           gap: isMobile ? '10px' : 'clamp(14px, 2vh, 24px)',
-          transform: `translate3d(0, ${compositionTranslateY.toFixed(1)}px, 0)`,
+          transform: isMobile
+            ? (handoffT > 0 ? `translate3d(0, ${exitTravelY.toFixed(1)}px, 0)` : undefined)
+            : `translate3d(0, ${compositionTranslateY.toFixed(1)}px, 0)`,
           willChange: 'transform',
         }}
       >
@@ -359,8 +465,12 @@ export function Scene05Dares() {
             flexDirection: 'column',
             alignItems: 'center',
             gap: isMobile ? 4 : 6,
-            transform: `translate3d(0, ${titleTranslateY.toFixed(1)}px, 0)`,
-            opacity: titleOpacity,
+            transform: isMobile
+              ? (handoffT > 0 ? `translate3d(0, ${(-titleExitP * 24).toFixed(1)}px, 0)` : undefined)
+              : `translate3d(0, ${titleTranslateY.toFixed(1)}px, 0)`,
+            opacity: isMobile
+              ? (handoffT > 0 ? Math.max(0, 1 - titleExitP) : 1)
+              : titleOpacity,
             willChange: 'transform, opacity',
             zIndex: 40,
           }}

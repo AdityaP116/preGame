@@ -190,7 +190,50 @@ export function Scene04HowItWorks() {
         return;
       }
 
-      // If at or past Scene 04 (sp > MOBILE_TARGETS[3])
+      // Synchronized mobile exit transition to Scene 05
+      // (sp between MOBILE_TARGETS[6] and MOBILE_TARGETS[7])
+      if (sp >= MOBILE_TARGETS[6]) {
+        const exitProgress = Math.min(
+          1,
+          Math.max(0, (sp - MOBILE_TARGETS[6]) / (MOBILE_TARGETS[7] - MOBILE_TARGETS[6]))
+        );
+        const easeT = exitProgress * exitProgress * (3 - 2 * exitProgress);
+
+        if (!rootRef.current) return;
+
+        if (exitProgress >= 0.995) {
+          if (!prevHidden.current) {
+            rootRef.current.style.opacity = '0';
+            rootRef.current.style.visibility = 'hidden';
+            rootRef.current.style.pointerEvents = 'none';
+            rootRef.current.style.display = 'none';
+            rootRef.current.style.transform = 'translate3d(0, -70vh, 0)';
+            prevHidden.current = true;
+            prevMasterOpacity.current = 0;
+          }
+          return;
+        }
+
+        if (prevHidden.current) {
+          rootRef.current.style.display = 'block';
+          rootRef.current.style.visibility = 'visible';
+          prevHidden.current = false;
+        }
+
+        const masterOpacity = Math.max(0, 1 - easeT * 1.25);
+        const mobileGlideY = -easeT * 70;
+
+        rootRef.current.style.pointerEvents = exitProgress <= 0.15 ? 'auto' : 'none';
+        rootRef.current.style.transform = `translate3d(0, ${mobileGlideY.toFixed(1)}vh, 0)`;
+
+        if (Math.abs(masterOpacity - prevMasterOpacity.current) > EPS) {
+          rootRef.current.style.opacity = masterOpacity.toFixed(3);
+          prevMasterOpacity.current = masterOpacity;
+        }
+        return;
+      }
+
+      // If at Scene 04 (sp between MOBILE_TARGETS[3] and MOBILE_TARGETS[6])
       if (activeSceneIndex === 3) {
         if (prevHidden.current && rootRef.current) {
           rootRef.current.style.display = 'block';
@@ -202,6 +245,9 @@ export function Scene04HowItWorks() {
           rootRef.current.style.pointerEvents = 'auto';
           prevMasterOpacity.current = 1;
         }
+        if (rootRef.current) {
+          rootRef.current.style.transform = 'translate3d(0, 0px, 0)';
+        }
         if (headingRef.current && state.scene04MobileStep === 0) {
           headingRef.current.style.transition = '';
           if (prevHeadingY.current !== 24 || prevHeadingOpacity.current !== 1) {
@@ -210,38 +256,6 @@ export function Scene04HowItWorks() {
             prevHeadingY.current = 24;
             prevHeadingOpacity.current = 1;
           }
-        }
-        return;
-      }
-
-      if (activeSceneIndex === 4) {
-        const pNext = state.sceneProgresses[4] ?? 0;
-        const masterOpacity = Math.max(0, 1 - pNext / 0.16);
-
-        if (!rootRef.current) return;
-
-        if (masterOpacity <= 0.005) {
-          if (!prevHidden.current) {
-            rootRef.current.style.opacity = '0';
-            rootRef.current.style.visibility = 'hidden';
-            rootRef.current.style.pointerEvents = 'none';
-            rootRef.current.style.display = 'none';
-            prevHidden.current = true;
-            prevMasterOpacity.current = 0;
-          }
-          return;
-        }
-
-        if (prevHidden.current) {
-          rootRef.current.style.display = 'block';
-          rootRef.current.style.visibility = 'visible';
-          rootRef.current.style.pointerEvents = 'none';
-          prevHidden.current = false;
-        }
-
-        if (Math.abs(masterOpacity - prevMasterOpacity.current) > EPS) {
-          rootRef.current.style.opacity = masterOpacity.toFixed(3);
-          prevMasterOpacity.current = masterOpacity;
         }
         return;
       }

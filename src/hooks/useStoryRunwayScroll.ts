@@ -515,14 +515,18 @@ export function useStoryRunwayScroll(
 
          let closestIndex = swipeStartSceneIndex;
 
-         // For Scene 03 <-> Scene 04 swipe handoff:
-         // If a deliberate swipe occurred between Scene 03 (index 2) and Scene 04 (index 3), commit reliably
+         // For Scene 03 <-> Scene 04 and Scene 04 <-> Scene 05 swipe handoffs:
+         // If a deliberate swipe occurred across scene boundaries, commit reliably
          // so gentle/short swipes complete without snapping back or leaving the transition partially completed.
          const totalDy = lastTouchY - mobileTouchStartY;
          if (swipeStartSceneIndex === 3 && (totalDy > 18 || targetProgress < MOBILE_TARGETS[3] - 0.025)) {
            closestIndex = 2;
          } else if (swipeStartSceneIndex === 2 && (totalDy < -18 || targetProgress > MOBILE_TARGETS[2] + 0.025)) {
            closestIndex = 3;
+         } else if (swipeStartSceneIndex === 6 && (totalDy < -18 || targetProgress > MOBILE_TARGETS[6] + 0.020)) {
+           closestIndex = 7;
+         } else if (swipeStartSceneIndex === 7 && (totalDy > 18 || targetProgress < MOBILE_TARGETS[7] - 0.020)) {
+           closestIndex = 6;
          } else {
            let minDiff = Infinity;
            for (let i = minAllowedIndex; i <= maxAllowedIndex; i++) {
@@ -541,6 +545,11 @@ export function useStoryRunwayScroll(
            : mobileSceneIndex < 3 ? 0 : 3;
          if (useExperienceStore.getState().scene04MobileStep !== targetStep) {
            useExperienceStore.getState().setScene04MobileStep(targetStep);
+         }
+         if (closestIndex === 7 && swipeStartSceneIndex === 6) {
+           useExperienceStore.getState().setScene05MobileIndex(0);
+         } else if (closestIndex === 6 && swipeStartSceneIndex === 7) {
+           useExperienceStore.getState().setScene04MobileStep(3);
          }
          startRaf();
       };
