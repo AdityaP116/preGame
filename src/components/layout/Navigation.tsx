@@ -370,7 +370,7 @@ export function Navigation() {
                     </a>
 
                     <a
-                      href="https://mail.google.com/mail/?view=cm&to=pregamesub@gmail.com"
+                      href="https://mail.google.com/mail/?view=cm&to=pregameliveshow@gmail.com"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="nav-contact-link"
@@ -380,7 +380,7 @@ export function Navigation() {
                         <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                         <polyline points="22,6 12,13 2,6" />
                       </svg>
-                      <span>pregamesub@gmail.com</span>
+                      <span>pregameliveshow@gmail.com</span>
                     </a>
                   </div>
                 </div>
