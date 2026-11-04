@@ -360,18 +360,19 @@ export function Navigation() {
                       <span>DM US ON INSTAGRAM</span>
                     </a>
 
-                    <a
-                      href="https://wa.me/919082522131"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <div
                       className="nav-contact-link"
-                      onClick={() => soundManager.playButtonClick()}
+                      style={{
+                        cursor: 'default',
+                        userSelect: 'none',
+                        pointerEvents: 'none',
+                      }}
                     >
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
                       </svg>
-                      <span>WhatsApp  9082522131</span>
-                    </a>
+                      <span>COMING SOON</span>
+                    </div>
 
                     <a
                       href="https://mail.google.com/mail/?view=cm&to=pregameliveshow@gmail.com"
