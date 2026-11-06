@@ -97,3 +97,4 @@ if (mode === 'lighthouse' || mode === 'full') {
 }
 
 console.log('\nDone. Results in', OUT_DIR);
+
