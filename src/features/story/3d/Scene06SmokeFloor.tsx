@@ -202,8 +202,11 @@ void main() {
   float vEdge = groundFade * smoothstep(topCutoff, topCutoff * 0.15, uv.y);
   float envelope = hEdge * vEdge;
 
-  // Early discard: if envelope * uDensity <= 0.0078, cloudDensity < 0.01 is mathematically guaranteed.
-  if (envelope * uDensity <= 0.0078) {
+  // Early discard: account for uOpacity when determining visibility threshold.
+  // When uOpacity is reduced (e.g. Scene 01/02 restraint), more edge pixels become invisible.
+  // Alpha = (1-exp(-d*2.1)) * 0.76 * uOpacity * smoothstep(...) < 1/255 when envelope*density is small.
+  float visThreshold = 0.0078 / max(uOpacity, 0.01);
+  if (envelope * uDensity <= visThreshold) {
     discard;
   }
 
@@ -256,7 +259,13 @@ void main() {
     1.0
   );
 
-  if (cloudDensity < 0.01) {
+  // Opacity-aware density threshold: when uOpacity is low, higher density pixels are still invisible.
+  // The smoothstep(0.015, 0.12, cloudDensity) zeroes alpha for cloudDensity < 0.015 regardless,
+  // so the base threshold is 0.015 (not the old 0.01).
+  // When uOpacity < 1.0 (Scenes 01/02 restraint), the effective visibility threshold rises further.
+  float densityThreshold = 0.015 / max(uOpacity, 0.01);
+  densityThreshold = min(densityThreshold, 0.5); // cap to avoid discarding visible smoke at full opacity
+  if (cloudDensity < densityThreshold) {
     discard;
   }
 
