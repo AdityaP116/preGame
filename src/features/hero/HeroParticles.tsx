@@ -367,11 +367,6 @@ export function HeroParticles() {
     const dt = wasRendered.current ? delta : 100;
     wasRendered.current = true;
 
-    frameCount.current++;
-    if (isMobile && frameCount.current % 2 !== 0) {
-      return;
-    }
-
     const time =
       state.clock.getElapsedTime();
 

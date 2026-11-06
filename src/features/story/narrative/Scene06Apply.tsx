@@ -62,14 +62,6 @@ function LiquidVortexCanvas({
       const height = canvas.height;
       if (width === 0 || height === 0) return;
 
-      // On mobile when idle, throttle to 30 FPS to save CPU
-      frameCount++;
-      const isIdle = !isHovered && !isClicked;
-      if (isMobileDevice && isIdle && frameCount % 2 !== 0) {
-        animationFrameId = requestAnimationFrame(render);
-        return;
-      }
-
       const centerX = width / 2;
       const centerY = height / 2;
       const radius = Math.max(centerX, centerY);

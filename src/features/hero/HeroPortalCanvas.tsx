@@ -115,19 +115,9 @@ export function HeroPortalCanvas({
     const render = () => {
       const state = stateRef.current;
 
-      // Cap mobile 2D canvas DPR at 1.5 to save 44% pixel fillrate
-      const dpr = Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.5 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       if (cssWidth === 0 || cssHeight === 0) {
-        animationFrameId = requestAnimationFrame(render);
-        return;
-      }
-
-      // On mobile when idle (not hovered, not clicked, no active ripples),
-      // render every 2nd frame to cut CPU load by 50% while preserving fluid ambient motion
-      frameCount++;
-      const isIdle = !state.isHovered && !state.isClicked && state.ripples.length === 0;
-      if (isMobileDevice && isIdle && frameCount % 2 !== 0) {
         animationFrameId = requestAnimationFrame(render);
         return;
       }
@@ -142,9 +132,8 @@ export function HeroPortalCanvas({
         cachedBevelGrad = null;
       }
 
-      // Dynamic motion timing (scale step if running every 2nd frame when idle)
-      const speedMultiplier = isMobileDevice && isIdle ? 2.0 : 1.0;
-      const targetSpeed = (state.isClicked ? 0.038 : state.isHovered ? 0.024 : 0.013) * speedMultiplier;
+      // Dynamic motion timing at native 60 FPS refresh rate
+      const targetSpeed = state.isClicked ? 0.038 : state.isHovered ? 0.024 : 0.013;
       time += targetSpeed;
 
       const targetEnergy = state.isClicked ? 1.45 : state.isHovered ? 1.05 : 0.62;
@@ -244,8 +233,8 @@ export function HeroPortalCanvas({
       const p2x = cx + Math.cos(p2Angle) * orbitRx + state.parallax.x;
       const p2y = cy + Math.sin(p2Angle) * orbitRy + state.parallax.y;
 
-      // Soft circulating plasma trail (optimized steps on mobile)
-      const trailSteps = isMobileDevice ? (isIdle ? 4 : 8) : 16;
+      // Soft circulating plasma trail (smooth 16 steps without quality reduction)
+      const trailSteps = 16;
       for (let s = 0; s < trailSteps; s++) {
         const f = s / trailSteps;
         const segAngle = pulseAngle - f * 1.6;
