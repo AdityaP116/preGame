@@ -1,5 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useRef, useEffect, Suspense } from 'react';
+import { Preload } from '@react-three/drei';
 
 import { HERO_SCENE_CONFIG } from '../../config/scene.config';
 import { useDeviceClass } from '../../hooks/useDeviceClass';
@@ -49,16 +50,102 @@ function MobileFrameRateController({ isMobile }: { isMobile: boolean }) {
   return null;
 }
 
-function Scene01ReadySignaler() {
-  const signaled = useRef(false);
-  useFrame(() => {
-    if (!signaled.current) {
-      signaled.current = true;
-      if (typeof window !== 'undefined') {
-        (window as any).__PREGAME_DISMISS_LOADER?.();
+function GpuWarmup() {
+  const { gl, scene, camera } = useThree();
+  const warmedUp = useRef(false);
+
+  useEffect(() => {
+    if (warmedUp.current) return;
+    warmedUp.current = true;
+
+    let isMounted = true;
+
+    const performWarmup = async () => {
+      try {
+        // 1. Traverse scene and upload all material textures to GPU memory
+        scene.traverse((object: any) => {
+          if (object.isMesh && object.material) {
+            const materials = Array.isArray(object.material)
+              ? object.material
+              : [object.material];
+            for (const mat of materials) {
+              if (!mat) continue;
+              const textureSlots = [
+                mat.map,
+                mat.normalMap,
+                mat.roughnessMap,
+                mat.metalnessMap,
+                mat.emissiveMap,
+                mat.aoMap,
+                mat.envMap,
+                mat.alphaMap,
+                mat.bumpMap,
+                mat.displacementMap,
+                mat.clearcoatMap,
+                mat.clearcoatRoughnessMap,
+                mat.transmissionMap,
+                mat.thicknessMap,
+                mat.sheenColorMap,
+                mat.sheenRoughnessMap,
+                mat.specularIntensityMap,
+                mat.specularColorMap,
+              ];
+              for (const tex of textureSlots) {
+                if (tex && tex.isTexture) {
+                  try {
+                    gl.initTexture(tex);
+                  } catch {
+                    // Ignore texture init failure for individual slot
+                  }
+                }
+              }
+              // Also initialize textures in ShaderMaterial custom uniforms
+              if (mat.uniforms) {
+                for (const key of Object.keys(mat.uniforms)) {
+                  const val = mat.uniforms[key]?.value;
+                  if (val && val.isTexture) {
+                    try {
+                      gl.initTexture(val);
+                    } catch {
+                      // Ignore
+                    }
+                  }
+                }
+              }
+            }
+          }
+        });
+
+        // 2. Asynchronously compile shader programs for scene and camera
+        if (typeof gl.compileAsync === 'function') {
+          await gl.compileAsync(scene, camera);
+        } else if (typeof gl.compile === 'function') {
+          gl.compile(scene, camera);
+        }
+
+        // 3. Render one frame to prime framebuffers and GPU pipeline
+        gl.render(scene, camera);
+      } catch (err) {
+        console.warn('[PREGAME] GPU warm-up encountered an error, proceeding:', err);
+      } finally {
+        if (isMounted) {
+          requestAnimationFrame(() => {
+            if (typeof window !== 'undefined') {
+              (window as any).__PREGAME_SCENE_READY = true;
+              window.dispatchEvent(new Event('pregame:scene-ready'));
+            }
+          });
+        }
       }
-    }
-  });
+    };
+
+    performWarmup();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [gl, scene, camera]);
+
   return null;
 }
 
@@ -96,10 +183,11 @@ export function HeroScene() {
         <HeroLighting />
         <Suspense fallback={null}>
           <HeroObjects />
+          <GpuWarmup />
         </Suspense>
         <HeroAtmosphere />
         <MobileFrameRateController isMobile={isMobile} />
-        <Scene01ReadySignaler />
+        <Preload all />
       </Canvas>
     </div>
   );

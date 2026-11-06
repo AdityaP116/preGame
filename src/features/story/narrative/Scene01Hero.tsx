@@ -29,14 +29,30 @@ export function Scene01Hero() {
   });
 
   useEffect(() => {
-    // Lightweight fallback: if 3D Canvas takes longer than 1.5s or WebGL fails to compile,
-    // dismiss overlay so essential DOM visuals and controls are ready to interact with.
-    const fallbackTimer = setTimeout(() => {
+    const handleSceneReady = () => {
       if (typeof window !== 'undefined') {
         (window as any).__PREGAME_DISMISS_LOADER?.();
       }
-    }, 1500);
-    return () => clearTimeout(fallbackTimer);
+    };
+
+    // If GPU warm-up already finished, dismiss immediately
+    if (typeof window !== 'undefined' && (window as any).__PREGAME_SCENE_READY) {
+      handleSceneReady();
+      return;
+    }
+
+    // Dismiss overlay once GPU warm-up completes and Scene 01 is fully ready
+    window.addEventListener('pregame:scene-ready', handleSceneReady, { once: true });
+
+    // Safety fallback (8000ms) only in case WebGL initialization fails or hangs
+    const fallbackTimer = setTimeout(() => {
+      handleSceneReady();
+    }, 8000);
+
+    return () => {
+      window.removeEventListener('pregame:scene-ready', handleSceneReady);
+      clearTimeout(fallbackTimer);
+    };
   }, []);
 
   useEffect(() => {

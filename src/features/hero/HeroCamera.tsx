@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRef } from 'react';
-import * as THREE from 'three';
+import { Vector3, MathUtils } from 'three';
 
 import { useExperienceStore } from '../../store/useExperienceStore';
 import { useDeviceClass } from '../../hooks/useDeviceClass';
@@ -11,7 +11,7 @@ export function HeroCamera() {
   const isMobile = deviceClass === 'mobile';
 
   const lookTarget = useRef(
-    new THREE.Vector3(0, 0.35, -0.9),
+    new Vector3(0, 0.35, -0.9),
   );
 
   const smoothedPointerX = useRef(0);
@@ -32,20 +32,20 @@ export function HeroCamera() {
 
     // Smooth pointer interaction with subtle device scaling
     const pointerInfluence = isMobile ? 0.02 : 1.0;
-    smoothedPointerX.current = THREE.MathUtils.damp(
+    smoothedPointerX.current = MathUtils.damp(
       smoothedPointerX.current,
       state.pointer.x * pointerInfluence,
       4.5,
       dt,
     );
-    smoothedPointerY.current = THREE.MathUtils.damp(
+    smoothedPointerY.current = MathUtils.damp(
       smoothedPointerY.current,
       state.pointer.y * pointerInfluence,
       4.5,
       dt,
     );
 
-    const normalizedVelocity = THREE.MathUtils.clamp(
+    const normalizedVelocity = MathUtils.clamp(
       scrollVelocity / 2.8,
       0,
       1,
@@ -82,15 +82,15 @@ export function HeroCamera() {
     // 1. Scene 01 -> 02 descent (Hermite smooth curve)
     const easedS1toS2 =
       scrollProgress * scrollProgress * (3 - 2 * scrollProgress);
-    const heroToPrizeY = THREE.MathUtils.lerp(1.35, -6.80, easedS1toS2);
+    const heroToPrizeY = MathUtils.lerp(1.35, -6.80, easedS1toS2);
 
     // 2. Scene 03 -> 04 descent (breaching bottle space)
-    const easedP4Entry = THREE.MathUtils.smoothstep(p3, 0.0, 0.28);
+    const easedP4Entry = MathUtils.smoothstep(p3, 0.0, 0.28);
     // 3. Scene 04 -> 05 descent (exiting bottle space into dare arena)
-    const easedP4Exit = THREE.MathUtils.smoothstep(p3, 0.84, 1.0);
+    const easedP4Exit = MathUtils.smoothstep(p3, 0.84, 1.0);
     // 4. Scene 05 -> 06 descent (descending onto wet obsidian stage)
-    const easedP5Exit = THREE.MathUtils.smoothstep(p4, 0.88, 1.0);
-    const easedP6Entry = THREE.MathUtils.smoothstep(p5, 0.0, 0.24);
+    const easedP5Exit = MathUtils.smoothstep(p4, 0.88, 1.0);
+    const easedP6Entry = MathUtils.smoothstep(p5, 0.0, 0.24);
 
     const spatialY =
       heroToPrizeY -
@@ -124,11 +124,11 @@ export function HeroCamera() {
     const prizeDollyIn = easedS1toS2 * (1.0 - easedP4Entry) * 1.4;
     // Pullback in Scene 03 to reveal full party room scale
     const discoPullback =
-      THREE.MathUtils.smoothstep(p2, 0.0, 0.35) * (1.0 - easedP4Entry) * 1.5;
+      MathUtils.smoothstep(p2, 0.0, 0.35) * (1.0 - easedP4Entry) * 1.5;
     // Dolly in on Champagne Bottle at center hero moment (Scene 04)
     const bottleDollyIn =
-      THREE.MathUtils.smoothstep(p3, 0.25, 0.58) *
-      (1.0 - THREE.MathUtils.smoothstep(p3, 0.72, 1.0)) *
+      MathUtils.smoothstep(p3, 0.25, 0.58) *
+      (1.0 - MathUtils.smoothstep(p3, 0.72, 1.0)) *
       1.1;
     // Dolly into Scene 06 climactic entrance portal
     const scene6DollyIn = easedP5Exit * 0.6 + easedP6Entry * 0.7;
@@ -145,7 +145,7 @@ export function HeroCamera() {
       velocityZ;
 
     // LOOK-AT TARGET CHOREOGRAPHY
-    const heroToPrizeLookY = THREE.MathUtils.lerp(0.35, -6.80, easedS1toS2);
+    const heroToPrizeLookY = MathUtils.lerp(0.35, -6.80, easedS1toS2);
     const spatialLookY =
       heroToPrizeLookY -
       easedP4Entry * 5.40 -
@@ -170,38 +170,38 @@ export function HeroCamera() {
      * Buttery, immediate exponential damping:
      * Eliminates sluggish double-lag and provides instant directional reversal.
      */
-    camera.position.x = THREE.MathUtils.damp(
+    camera.position.x = MathUtils.damp(
       camera.position.x,
       targetX,
       20.0,
       dt,
     );
-    camera.position.y = THREE.MathUtils.damp(
+    camera.position.y = MathUtils.damp(
       camera.position.y,
       targetY,
       20.0,
       dt,
     );
-    camera.position.z = THREE.MathUtils.damp(
+    camera.position.z = MathUtils.damp(
       camera.position.z,
       targetZ,
       20.0,
       dt,
     );
 
-    lookTarget.current.x = THREE.MathUtils.damp(
+    lookTarget.current.x = MathUtils.damp(
       lookTarget.current.x,
       targetLookX,
       20.0,
       dt,
     );
-    lookTarget.current.y = THREE.MathUtils.damp(
+    lookTarget.current.y = MathUtils.damp(
       lookTarget.current.y,
       targetLookY,
       20.0,
       dt,
     );
-    lookTarget.current.z = THREE.MathUtils.damp(
+    lookTarget.current.z = MathUtils.damp(
       lookTarget.current.z,
       targetLookZ,
       20.0,

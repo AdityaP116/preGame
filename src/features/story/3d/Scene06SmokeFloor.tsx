@@ -1,6 +1,13 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
+import type { Mesh } from 'three';
+import {
+  PlaneGeometry,
+  ShaderMaterial,
+  DoubleSide,
+  Vector2,
+  MathUtils,
+} from 'three';
 import { useExperienceStore } from '../../../store/useExperienceStore';
 import { useDeviceClass } from '../../../hooks/useDeviceClass';
 
@@ -418,23 +425,23 @@ export function CinematicSmokeFloor({
 }: CinematicSmokeFloorProps) {
   const deviceClass = useDeviceClass();
   const isMobile = deviceClass === 'mobile';
-  const meshRefs = useRef<(THREE.Mesh | null)[]>([]);
-  const materialsRef = useRef<THREE.ShaderMaterial[]>([]);
+  const meshRefs = useRef<(Mesh | null)[]>([]);
+  const materialsRef = useRef<ShaderMaterial[]>([]);
 
   const wasVisible = useRef(false);
 
   // Create shared plane geometry for all cloud quads (1x1 segment quad - zero redundant vertices/triangles)
-  const geometry = useMemo(() => new THREE.PlaneGeometry(1, 1, 1, 1), []);
+  const geometry = useMemo(() => new PlaneGeometry(1, 1, 1, 1), []);
 
   const materials = useMemo(() => {
     return CLOUD_CONFIGS.map((config) => {
-      return new THREE.ShaderMaterial({
+      return new ShaderMaterial({
         vertexShader: SMOKE_VERTEX_SHADER,
         fragmentShader: SMOKE_FRAGMENT_SHADER,
         transparent: true,
         depthWrite: false,
         depthTest: true,
-        side: THREE.DoubleSide,
+        side: DoubleSide,
         uniforms: {
           uTime: { value: 0 },
           uSeed: { value: config.seed },
@@ -442,8 +449,8 @@ export function CinematicSmokeFloor({
           uDensity: { value: config.density },
           uOpacity: { value: 1.0 },
           uCrimsonStrength: { value: crimsonStrength },
-          uDriftSpeed: { value: new THREE.Vector2(...config.driftSpeed) },
-          uNoiseScale: { value: new THREE.Vector2(...config.noiseScale) },
+          uDriftSpeed: { value: new Vector2(...config.driftSpeed) },
+          uNoiseScale: { value: new Vector2(...config.noiseScale) },
           uIsMobile: { value: isMobile ? 1.0 : 0.0 },
         },
       });
@@ -486,14 +493,14 @@ export function CinematicSmokeFloor({
       if (activeSceneIndex < 4) {
         targetOpacity = 1.0;
       } else if (activeSceneIndex === 4) {
-        const exitP = THREE.MathUtils.smoothstep(p5, 0.92, 1.0);
+        const exitP = MathUtils.smoothstep(p5, 0.92, 1.0);
         targetOpacity = 1.0 - exitP;
       } else {
         targetOpacity = 0.0;
       }
     } else {
       if (activeSceneIndex === 4 && p5 > 0.92) {
-        targetOpacity = THREE.MathUtils.smoothstep(p5, 0.92, 1.0);
+        targetOpacity = MathUtils.smoothstep(p5, 0.92, 1.0);
       } else if (activeSceneIndex >= 5) {
         targetOpacity = 1.0;
       }
@@ -602,16 +609,16 @@ export function CinematicSmokeFloor({
         const targetScaleY = config.size[1] * scaleMult;
 
         if (Math.abs(mesh.position.x - targetX) > 0.001) {
-          mesh.position.x = THREE.MathUtils.damp(mesh.position.x, targetX, 18.0, delta);
+          mesh.position.x = MathUtils.damp(mesh.position.x, targetX, 18.0, delta);
         }
         if (Math.abs(mesh.position.y - targetY) > 0.001) {
-          mesh.position.y = THREE.MathUtils.damp(mesh.position.y, targetY, 18.0, delta);
+          mesh.position.y = MathUtils.damp(mesh.position.y, targetY, 18.0, delta);
         }
         if (Math.abs(mesh.scale.x - targetScaleX) > 0.001) {
-          mesh.scale.x = THREE.MathUtils.damp(mesh.scale.x, targetScaleX, 18.0, delta);
+          mesh.scale.x = MathUtils.damp(mesh.scale.x, targetScaleX, 18.0, delta);
         }
         if (Math.abs(mesh.scale.y - targetScaleY) > 0.001) {
-          mesh.scale.y = THREE.MathUtils.damp(mesh.scale.y, targetScaleY, 18.0, delta);
+          mesh.scale.y = MathUtils.damp(mesh.scale.y, targetScaleY, 18.0, delta);
         }
       }
     }

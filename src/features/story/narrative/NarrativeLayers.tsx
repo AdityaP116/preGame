@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Scene01Hero } from './Scene01Hero';
-import { Scene02Prize } from './Scene02Prize';
 import { useExperienceStore } from '../../../store/useExperienceStore';
 import { useDeviceClass } from '../../../hooks/useDeviceClass';
 
+const Scene02Prize = lazy(() =>
+  import('./Scene02Prize').then((m) => ({ default: m.Scene02Prize }))
+);
 const Scene03Manifesto = lazy(() =>
   import('./Scene03Manifesto').then((m) => ({ default: m.Scene03Manifesto }))
 );
@@ -46,7 +48,10 @@ export function NarrativeLayers() {
 
     const prefetchForScene = (sceneIndex: number) => {
       // One step ahead: prefetch next scene's DOM narrative chunk
-      if ((sceneIndex === 0 || sceneIndex === 1) && !preloaded.has(2)) {
+      if (sceneIndex === 0 && !preloaded.has(1)) {
+        preloaded.add(1);
+        import('./Scene02Prize');
+      } else if ((sceneIndex === 0 || sceneIndex === 1) && !preloaded.has(2)) {
         preloaded.add(2);
         import('./Scene03Manifesto');
       } else if (sceneIndex === 2 && !preloaded.has(3)) {
@@ -133,8 +138,8 @@ export function NarrativeLayers() {
       }}
     >
       {activeSceneIndex === 0 && <Scene01Hero />}
-      {activeSceneIndex >= 0 && activeSceneIndex <= 2 && <Scene02Prize />}
       <Suspense fallback={null}>
+        {activeSceneIndex >= 0 && activeSceneIndex <= 2 && <Scene02Prize />}
         {activeSceneIndex >= 1 && activeSceneIndex <= 3 && <Scene03Manifesto />}
         {activeSceneIndex >= 2 && activeSceneIndex <= 4 && <Scene04HowItWorks />}
         {activeSceneIndex >= 3 && activeSceneIndex <= 5 && (

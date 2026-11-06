@@ -7,7 +7,15 @@ import {
   useState,
   useCallback,
 } from 'react';
-import * as THREE from 'three';
+import type { Group } from 'three';
+import {
+  SRGBColorSpace,
+  LinearMipmapLinearFilter,
+  LinearFilter,
+  ShaderMaterial,
+  DoubleSide,
+  MathUtils,
+} from 'three';
 
 import { useExperienceStore } from '../../store/useExperienceStore';
 import { useDeviceClass } from '../../hooks/useDeviceClass';
@@ -22,25 +30,25 @@ export function HeroLogo() {
   const texture = useTexture(logoTexturePath);
 
   texture.colorSpace =
-    THREE.SRGBColorSpace;
+    SRGBColorSpace;
 
   // 8x anisotropic filtering provides crisp letterforms and metallic edges at all angles
   texture.anisotropy = 8;
 
   // Ensure high quality minification and magnification filtering
   texture.generateMipmaps = true;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.magFilter = LinearFilter;
 
   const material = useMemo(
     () =>
-      new THREE.ShaderMaterial({
+      new ShaderMaterial({
         defines: {
           IS_MOBILE: isMobile ? 1 : 0,
         },
         transparent: true,
         depthWrite: false,
-        side: THREE.DoubleSide,
+        side: DoubleSide,
         toneMapped: false,
 
         uniforms: {
@@ -136,7 +144,7 @@ export function HeroLogo() {
   );
 
   const group =
-    useRef<THREE.Group>(null);
+    useRef<Group>(null);
 
   const isActive = useRef(
     (() => {
@@ -288,7 +296,7 @@ export function HeroLogo() {
         2 *
         scrollProgress);
 
-    const revealProgress = THREE.MathUtils.smoothstep(
+    const revealProgress = MathUtils.smoothstep(
       scrollProgress,
       0.74,
       0.92,

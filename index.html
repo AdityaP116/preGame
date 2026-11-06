@@ -3,14 +3,31 @@
   <head>
     <meta charset="UTF-8" />
 
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GENV2YP32N"></script>
+    <!-- Google tag (gtag.js) - Deferred non-critical initialization -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-
       gtag('config', 'G-GENV2YP32N');
+
+      (function () {
+        var loaded = false;
+        function loadGtag() {
+          if (loaded) return;
+          loaded = true;
+          window.removeEventListener('pointerdown', loadGtag);
+          window.removeEventListener('scroll', loadGtag);
+          window.removeEventListener('keydown', loadGtag);
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=G-GENV2YP32N';
+          document.head.appendChild(s);
+        }
+        window.addEventListener('pointerdown', loadGtag, { passive: true, once: true });
+        window.addEventListener('scroll', loadGtag, { passive: true, once: true });
+        window.addEventListener('keydown', loadGtag, { passive: true, once: true });
+        setTimeout(loadGtag, 4000);
+      })();
     </script>
 
     <meta
@@ -114,7 +131,7 @@
           if (!dismissed && window.__PREGAME_DISMISS_LOADER) {
             window.__PREGAME_DISMISS_LOADER();
           }
-        }, 3500);
+        }, 8000);
       })();
     </script>
 

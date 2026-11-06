@@ -1,6 +1,15 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import * as THREE from 'three';
+import type { BufferGeometry, Group, Mesh } from 'three';
+import {
+  CanvasTexture,
+  RepeatWrapping,
+  ClampToEdgeWrapping,
+  LinearMipmapLinearFilter,
+  LinearFilter,
+  SphereGeometry,
+  MathUtils,
+} from 'three';
 import { useEnvironment } from '@react-three/drei';
 
 import { useExperienceStore } from '../../../store/useExperienceStore';
@@ -20,7 +29,7 @@ import { MOBILE_TARGETS } from '../story.types';
  * - Sparkle facet glints reflecting stage spotlights
  */
 
-function createMirrorTileTexture(): THREE.CanvasTexture {
+function createMirrorTileTexture(): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 512;
@@ -64,31 +73,31 @@ function createMirrorTileTexture(): THREE.CanvasTexture {
     }
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
+  const texture = new CanvasTexture(canvas);
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = ClampToEdgeWrapping;
   texture.anisotropy = 8;
   texture.generateMipmaps = true;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.magFilter = LinearFilter;
   return texture;
 }
 
-let cachedTileTexture: THREE.CanvasTexture | null = null;
-export function getMirrorTileTexture(): THREE.CanvasTexture {
+let cachedTileTexture: CanvasTexture | null = null;
+export function getMirrorTileTexture(): CanvasTexture {
   if (!cachedTileTexture && typeof document !== 'undefined') {
     cachedTileTexture = createMirrorTileTexture();
   }
   return cachedTileTexture!;
 }
 
-let cachedDesktopGeometry: THREE.BufferGeometry | null = null;
-let cachedMobileGeometry: THREE.BufferGeometry | null = null;
+let cachedDesktopGeometry: BufferGeometry | null = null;
+let cachedMobileGeometry: BufferGeometry | null = null;
 
-export function getFacetedGeometry(isMobile: boolean): THREE.BufferGeometry {
+export function getFacetedGeometry(isMobile: boolean): BufferGeometry {
   if (isMobile) {
     if (!cachedMobileGeometry) {
-      const sphere = new THREE.SphereGeometry(1.62, 72, 36);
+      const sphere = new SphereGeometry(1.62, 72, 36);
       cachedMobileGeometry = sphere.toNonIndexed();
       cachedMobileGeometry.computeVertexNormals();
       sphere.dispose();
@@ -96,7 +105,7 @@ export function getFacetedGeometry(isMobile: boolean): THREE.BufferGeometry {
     return cachedMobileGeometry;
   } else {
     if (!cachedDesktopGeometry) {
-      const sphere = new THREE.SphereGeometry(1.62, 80, 40);
+      const sphere = new SphereGeometry(1.62, 80, 40);
       cachedDesktopGeometry = sphere.toNonIndexed();
       cachedDesktopGeometry.computeVertexNormals();
       sphere.dispose();
@@ -120,9 +129,9 @@ export function DiscoBall() {
   const deviceClass = useDeviceClass();
   const isMobile = deviceClass === 'mobile';
 
-  const rootGroup = useRef<THREE.Group>(null);
-  const ballMesh = useRef<THREE.Mesh>(null);
-  const sparklesGroup = useRef<THREE.Group>(null);
+  const rootGroup = useRef<Group>(null);
+  const ballMesh = useRef<Mesh>(null);
+  const sparklesGroup = useRef<Group>(null);
 
   const rotationY = useRef(0);
   const rotationSpeed = useRef(0.42);
@@ -176,15 +185,15 @@ export function DiscoBall() {
     const p3 = sceneProgresses[2] ?? 0;
 
     // Immediate, smooth progress interpolation matching camera trajectory
-    smoothedProgress.current = THREE.MathUtils.damp(
+    smoothedProgress.current = MathUtils.damp(
       smoothedProgress.current,
-      THREE.MathUtils.clamp(p3, 0, 1),
+      MathUtils.clamp(p3, 0, 1),
       18.0,
       dt,
     );
     
     // Smooth index-driven progression for mobile swipe navigation
-    smoothedMobileIndex.current = THREE.MathUtils.damp(
+    smoothedMobileIndex.current = MathUtils.damp(
       smoothedMobileIndex.current,
       scene03MobileIndex ?? 0,
       12.0,
@@ -201,24 +210,24 @@ export function DiscoBall() {
      *   during the Scene 02 -> Scene 03 swipe handoff.
      */
     const mobileHandoff = isMobile
-      ? THREE.MathUtils.clamp((storyProgress - MOBILE_TARGETS[1]) / (MOBILE_TARGETS[2] - MOBILE_TARGETS[1]), 0, 1)
+      ? MathUtils.clamp((storyProgress - MOBILE_TARGETS[1]) / (MOBILE_TARGETS[2] - MOBILE_TARGETS[1]), 0, 1)
       : 0;
     const easeMobileHandoff = mobileHandoff * mobileHandoff * (3 - 2 * mobileHandoff);
 
-    const entryProgress = isMobile ? easeMobileHandoff : THREE.MathUtils.smoothstep(progress, 0.0, 0.28);
+    const entryProgress = isMobile ? easeMobileHandoff : MathUtils.smoothstep(progress, 0.0, 0.28);
 
     const targetY = isMobile
-      ? THREE.MathUtils.lerp(-15.5, -5.6, entryProgress)
-      : THREE.MathUtils.lerp(-15.5, -6.8, entryProgress);
+      ? MathUtils.lerp(-15.5, -5.6, entryProgress)
+      : MathUtils.lerp(-15.5, -6.8, entryProgress);
 
     const targetX = isMobile
-      ? THREE.MathUtils.lerp(-2.8, 2.8, mobileSlideProgress)
-      : THREE.MathUtils.lerp(-7, 7, progress);
+      ? MathUtils.lerp(-2.8, 2.8, mobileSlideProgress)
+      : MathUtils.lerp(-7, 7, progress);
 
     const depthCurve = Math.sin((isMobile ? mobileSlideProgress : progress) * Math.PI);
     const targetZ = isMobile
-      ? THREE.MathUtils.lerp(-4.0, -0.8, depthCurve)
-      : THREE.MathUtils.lerp(-4.5, 1.8, depthCurve);
+      ? MathUtils.lerp(-4.0, -0.8, depthCurve)
+      : MathUtils.lerp(-4.5, 1.8, depthCurve);
 
     // Organic floating buoyancy while in view
     const floatY = Math.sin(time * 0.85) * 0.065 * entryProgress;
@@ -233,7 +242,7 @@ export function DiscoBall() {
 
     // Mobile-specific progressive scaling: increases smoothly as it approaches the camera / mid-screen
     const targetScale = isMobile
-      ? THREE.MathUtils.lerp(0.58, 0.82, depthCurve)
+      ? MathUtils.lerp(0.58, 0.82, depthCurve)
       : 1.0;
 
     rootGroup.current.scale.setScalar(targetScale);
@@ -241,10 +250,10 @@ export function DiscoBall() {
     /*
      * CONTINUOUS ROTATION & SCROLL VELOCITY ACCELERATION
      */
-    const normVel = THREE.MathUtils.clamp(scrollVelocity / 4.0, 0, 1);
+    const normVel = MathUtils.clamp(scrollVelocity / 4.0, 0, 1);
     const targetSpeed = 0.42 + normVel * 2.8;
 
-    rotationSpeed.current = THREE.MathUtils.damp(
+    rotationSpeed.current = MathUtils.damp(
       rotationSpeed.current,
       targetSpeed,
       3.5,

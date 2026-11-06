@@ -1,7 +1,8 @@
 import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
-import * as THREE from 'three';
+import type { Group, MeshStandardMaterial } from 'three';
+import { MathUtils } from 'three';
 
 import { useExperienceStore } from '../../store/useExperienceStore';
 import { ReflectiveFloor } from '../world/ReflectiveFloor';
@@ -9,9 +10,9 @@ import { CinematicSmokeFloor } from '../story/3d/Scene06SmokeFloor';
 
 export function HeroEnvironment() {
   const floorGroup =
-    useRef<THREE.Group>(null);
+    useRef<Group>(null);
   const rearWallMatRef =
-    useRef<THREE.MeshStandardMaterial>(null);
+    useRef<MeshStandardMaterial>(null);
 
   useFrame((_, delta) => {
     if (!floorGroup.current) {
@@ -51,9 +52,9 @@ export function HeroEnvironment() {
       p3 *
       (3 - 2 * p3);
 
-    const easedP4Exit = THREE.MathUtils.smoothstep(p4, 0.88, 1.0);
-    const easedP5Exit = THREE.MathUtils.smoothstep(p5, 0.88, 1.0);
-    const easedP6Entry = THREE.MathUtils.smoothstep(p6, 0.0, 0.24);
+    const easedP4Exit = MathUtils.smoothstep(p4, 0.88, 1.0);
+    const easedP5Exit = MathUtils.smoothstep(p5, 0.88, 1.0);
+    const easedP6Entry = MathUtils.smoothstep(p6, 0.0, 0.24);
 
     /*
      * SPATIAL CONTINUITY:
@@ -62,35 +63,35 @@ export function HeroEnvironment() {
      * -> Scene 05 Dares (-18.8) -> Scene 06 Platform (-21.5).
      */
     const heroToPrizeFloorY =
-      THREE.MathUtils.lerp(
+      MathUtils.lerp(
         0,
         -6.8,
         eased,
       );
 
     const prizeToP3FloorY =
-      THREE.MathUtils.lerp(
+      MathUtils.lerp(
         heroToPrizeFloorY,
         -14.2,
         easedP3,
       );
 
     const daresFloorY =
-      THREE.MathUtils.lerp(
+      MathUtils.lerp(
         prizeToP3FloorY,
         -18.8,
         easedP4Exit,
       );
 
     const finalTargetFloorY =
-      THREE.MathUtils.lerp(
+      MathUtils.lerp(
         daresFloorY,
         -21.5,
         Math.max(easedP5Exit, easedP6Entry),
       );
 
     floorGroup.current.position.y =
-      THREE.MathUtils.damp(
+      MathUtils.damp(
         floorGroup.current.position.y,
         finalTargetFloorY,
         20.0,

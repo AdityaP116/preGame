@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { lazy, Suspense, useRef, useEffect, useState } from 'react';
-import * as THREE from 'three';
+import type { Group } from 'three';
+import { MathUtils } from 'three';
 
 import { useExperienceStore } from '../../store/useExperienceStore';
 import { useDeviceClass } from '../../hooks/useDeviceClass';
@@ -137,7 +138,7 @@ function SceneMountManager({
 
 function DiceFadeWrapper() {
   const group =
-    useRef<THREE.Group>(null);
+    useRef<Group>(null);
 
   const smoothedProgress =
     useRef(0);
@@ -186,9 +187,9 @@ function DiceFadeWrapper() {
      */
 
     smoothedProgress.current =
-      THREE.MathUtils.damp(
+      MathUtils.damp(
         smoothedProgress.current,
-        THREE.MathUtils.clamp(
+        MathUtils.clamp(
           scrollProgress,
           0,
           1,
@@ -207,7 +208,7 @@ function DiceFadeWrapper() {
      */
 
     const exitProgress =
-      THREE.MathUtils.smoothstep(
+      MathUtils.smoothstep(
         smoothedProgress.current,
         0.05,
         0.55,
@@ -223,21 +224,21 @@ function DiceFadeWrapper() {
      */
 
     group.current.position.y =
-      THREE.MathUtils.lerp(
+      MathUtils.lerp(
         0,
         5.8,
         exitProgress,
       );
 
     group.current.position.x =
-      THREE.MathUtils.lerp(
+      MathUtils.lerp(
         0,
         0.12,
         exitProgress,
       );
 
     group.current.position.z =
-      THREE.MathUtils.lerp(
+      MathUtils.lerp(
         0,
         -0.35,
         exitProgress,

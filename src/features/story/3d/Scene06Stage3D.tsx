@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import * as THREE from 'three';
+import type { Group, PointLight } from 'three';
+import { MathUtils } from 'three';
 import { useExperienceStore } from '../../../store/useExperienceStore';
 import { Scene06SmokeFloor } from './Scene06SmokeFloor';
 
@@ -19,9 +20,9 @@ import { Scene06SmokeFloor } from './Scene06SmokeFloor';
 export function Scene06Stage3D() {
   const { gl, camera } = useThree();
   const compiledRef = useRef(false);
-  const groupRef = useRef<THREE.Group>(null);
-  const portalLightRef = useRef<THREE.PointLight>(null);
-  const floorLightRef = useRef<THREE.PointLight>(null);
+  const groupRef = useRef<Group>(null);
+  const portalLightRef = useRef<PointLight>(null);
+  const floorLightRef = useRef<PointLight>(null);
 
   useEffect(() => {
     if (compiledRef.current || !groupRef.current) return;
@@ -86,7 +87,7 @@ export function Scene06Stage3D() {
     if (groupRef.current && !groupRef.current.visible) groupRef.current.visible = true;
 
     const easeHandoff = handoffT * handoffT * (3 - 2 * handoffT);
-    const enterFactor = THREE.MathUtils.smoothstep(easeHandoff, 0.08, 1.0);
+    const enterFactor = MathUtils.smoothstep(easeHandoff, 0.08, 1.0);
     const targetX = (1 - enterFactor) * 7.5;
 
     if (groupRef.current) {
