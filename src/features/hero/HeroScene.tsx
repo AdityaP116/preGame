@@ -1,6 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useRef, useEffect, Suspense } from 'react';
-import { Preload } from '@react-three/drei';
 
 import { HERO_SCENE_CONFIG } from '../../config/scene.config';
 import { useDeviceClass } from '../../hooks/useDeviceClass';
@@ -62,7 +61,25 @@ function GpuWarmup() {
 
     const performWarmup = async () => {
       try {
-        // 1. Traverse scene and upload all material textures to GPU memory
+        const yieldControl = () => {
+          if (
+            typeof window !== 'undefined' &&
+            'scheduler' in window &&
+            typeof (window as any).scheduler.yield === 'function'
+          ) {
+            return (window as any).scheduler.yield();
+          }
+          return new Promise<void>((resolve) => {
+            if (typeof requestAnimationFrame === 'function') {
+              requestAnimationFrame(() => resolve());
+            } else {
+              setTimeout(resolve, 0);
+            }
+          });
+        };
+
+        // 1. Traverse scene and collect all unique material textures
+        const texturesToInit = new Set<any>();
         scene.traverse((object: any) => {
           if (object.isMesh && object.material) {
             const materials = Array.isArray(object.material)
@@ -92,23 +109,15 @@ function GpuWarmup() {
               ];
               for (const tex of textureSlots) {
                 if (tex && tex.isTexture) {
-                  try {
-                    gl.initTexture(tex);
-                  } catch {
-                    // Ignore texture init failure for individual slot
-                  }
+                  texturesToInit.add(tex);
                 }
               }
-              // Also initialize textures in ShaderMaterial custom uniforms
+              // Also collect textures in ShaderMaterial custom uniforms
               if (mat.uniforms) {
                 for (const key of Object.keys(mat.uniforms)) {
                   const val = mat.uniforms[key]?.value;
                   if (val && val.isTexture) {
-                    try {
-                      gl.initTexture(val);
-                    } catch {
-                      // Ignore
-                    }
+                    texturesToInit.add(val);
                   }
                 }
               }
@@ -116,14 +125,33 @@ function GpuWarmup() {
           }
         });
 
-        // 2. Asynchronously compile shader programs for scene and camera
+        // 2. Upload textures to GPU cooperatively in micro-slices (1-2 per frame)
+        let count = 0;
+        for (const tex of texturesToInit) {
+          if (!isMounted) return;
+          try {
+            gl.initTexture(tex);
+          } catch {
+            // Ignore texture init failure for individual slot
+          }
+          count++;
+          if (count % 2 === 0) {
+            await yieldControl();
+          }
+        }
+
+        await yieldControl();
+
+        // 3. Asynchronously compile shader programs for scene and camera
         if (typeof gl.compileAsync === 'function') {
           await gl.compileAsync(scene, camera);
         } else if (typeof gl.compile === 'function') {
           gl.compile(scene, camera);
         }
 
-        // 3. Render one frame to prime framebuffers and GPU pipeline
+        await yieldControl();
+
+        // 4. Render one frame to prime framebuffers and GPU pipeline
         gl.render(scene, camera);
       } catch (err) {
         console.warn('[PREGAME] GPU warm-up encountered an error, proceeding:', err);
@@ -187,7 +215,6 @@ export function HeroScene() {
         </Suspense>
         <HeroAtmosphere />
         <MobileFrameRateController isMobile={isMobile} />
-        <Preload all />
       </Canvas>
     </div>
   );

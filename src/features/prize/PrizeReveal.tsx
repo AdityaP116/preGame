@@ -488,12 +488,3 @@ export function PrizeReveal() {
     </group>
   );
 }
-
-if (typeof window !== 'undefined') {
-  if (window.innerWidth < 768) {
-    useTexture.preload('/assets/brand/grand-prize-transparent-mobile.png');
-  } else {
-    useTexture.preload('/assets/brand/grand-prize-transparent.png');
-  }
-  useTexture.preload('/assets/brand/grand-prize-text.png');
-}

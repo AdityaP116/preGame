@@ -104,14 +104,18 @@ export function NarrativeLayers() {
     // Stagger initial check so Scene 01 startup and overlay clearance take absolute priority
     timerId = setTimeout(() => {
       schedulePrefetch(useExperienceStore.getState().activeSceneIndex, 600);
-    }, 1200);
+    }, 3500);
 
-    // Subscribe to scene transitions to preload the subsequent scene
+    // Subscribe to scene transitions and scroll initiation to preload the subsequent scene
     let lastScene = useExperienceStore.getState().activeSceneIndex;
+    let hasTriggeredScrollPrefetch = false;
     const unsubscribe = useExperienceStore.subscribe((state) => {
       if (state.activeSceneIndex !== lastScene) {
         lastScene = state.activeSceneIndex;
         schedulePrefetch(lastScene);
+      } else if (!hasTriggeredScrollPrefetch && (state.scrollProgress > 0.05 || state.storyProgress > 0.05)) {
+        hasTriggeredScrollPrefetch = true;
+        schedulePrefetch(state.activeSceneIndex, 200);
       }
     });
 

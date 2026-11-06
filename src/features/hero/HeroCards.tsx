@@ -882,14 +882,6 @@ const DESKTOP_CARD_TEXTURE_PATHS = [
   '/assets/images/cards/pregame-card-king.png',
 ] as const;
 
-// Eagerly warm Drei texture cache so useTexture resolves immediately on mount without suspending
-if (typeof window !== 'undefined') {
-  const isMobileInitial = window.innerWidth <= 768;
-  useTexture.preload(
-    isMobileInitial ? [...MOBILE_CARD_TEXTURE_PATHS] : [...DESKTOP_CARD_TEXTURE_PATHS]
-  );
-}
-
 export function HeroCards() {
   const deviceClass = useDeviceClass();
   const isMobile = deviceClass === 'mobile';

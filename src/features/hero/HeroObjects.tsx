@@ -54,10 +54,9 @@ function SceneMountManager({
 
     const minTarget = Math.min(...targetIndices);
 
-    // Only warm up Scene 02 (PrizeReveal) during extended idle if user hasn't scrolled.
-    // Scenes 03, 04, 05 (minTarget >= 2) must NOT mount on Scene 01 idle.
-    // They mount responsively when user approaches their respective scenes (target - 1 at > 35% progress).
-    if (minTarget <= 1) {
+    // Only warm up Scene 01 objects during extended idle if not yet mounted.
+    // Scenes 02+ (minTarget >= 1) mount responsively when user approaches their respective scenes (target - 1 at > 40% progress).
+    if (minTarget === 0) {
       const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
       const delay = isDesktop ? 2200 : 3500;
 
