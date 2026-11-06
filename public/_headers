@@ -31,20 +31,26 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 # Unhashed static assets (images, textures, audio, 3D models)
+# 7-day primary cache; 30-day stale-while-revalidate for background refresh
 /assets/brand/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
 /assets/images/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
 /assets/textures/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
 /assets/3d/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
 /assets/audio/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
 /*.png
-  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+# Loader CSS is content-stable (served from /public, unversioned)
+/loader.css
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+  X-Content-Type-Options: nosniff

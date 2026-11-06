@@ -80,7 +80,8 @@ export function HeroCopy() {
         }
         alt="INDIA'S BIGGEST PARTY COMPETITION"
         draggable={false}
-        decoding="async"
+        decoding="sync"
+        fetchPriority="high"
         style={{
           display: 'block',
           width: '100%',
