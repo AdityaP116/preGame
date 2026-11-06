@@ -408,10 +408,4 @@ export function HeroLogo() {
   );
 }
 
-if (typeof window !== 'undefined') {
-  if (window.innerWidth < 768) {
-    useTexture.preload('/assets/brand/pregame-logo-mobile.png');
-  } else {
-    useTexture.preload('/assets/brand/pregame-logo.png');
-  }
-}
+

@@ -179,13 +179,8 @@ export function preloadPrizeAssets(isMobile = false) {
     ? '/assets/brand/grand-prize-transparent-mobile.png'
     : '/assets/brand/grand-prize-transparent.png';
   try {
-    const img1 = new Image();
-    img1.src = path;
-    if (img1.decode) img1.decode().catch(() => {});
-
-    const img2 = new Image();
-    img2.src = '/assets/brand/grand-prize-text.png';
-    if (img2.decode) img2.decode().catch(() => {});
+    useTexture.preload(path);
+    useTexture.preload('/assets/brand/grand-prize-text.png');
   } catch {
     // Graceful fallback
   }

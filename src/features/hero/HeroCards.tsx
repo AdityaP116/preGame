@@ -871,9 +871,9 @@ function HeroCard({
    ================================================================ */
 
 const MOBILE_CARD_TEXTURE_PATHS = [
-  '/assets/images/cards/pregame-card-back-mobile.png',
-  '/assets/images/cards/pregame-card-joker-mobile.png',
-  '/assets/images/cards/pregame-card-king-mobile.png',
+  '/assets/images/cards/pregame-card-back-mobile.webp',
+  '/assets/images/cards/pregame-card-joker-mobile.webp',
+  '/assets/images/cards/pregame-card-king-mobile.webp',
 ] as const;
 
 const DESKTOP_CARD_TEXTURE_PATHS = [

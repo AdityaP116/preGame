@@ -51,7 +51,7 @@ export function NarrativeLayers() {
       if (sceneIndex === 0 && !preloaded.has(1)) {
         preloaded.add(1);
         import('./Scene02Prize');
-      } else if ((sceneIndex === 0 || sceneIndex === 1) && !preloaded.has(2)) {
+      } else if (sceneIndex === 1 && !preloaded.has(2)) {
         preloaded.add(2);
         import('./Scene03Manifesto');
       } else if (sceneIndex === 2 && !preloaded.has(3)) {

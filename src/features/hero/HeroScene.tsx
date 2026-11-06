@@ -23,10 +23,14 @@ import { HeroAtmosphere } from './HeroAtmosphere';
  */
 function MobileFrameRateController({ isMobile }: { isMobile: boolean }) {
   const lastRenderTime = useRef(0);
-  const minInterval = isMobile ? 1 / 48 : 0; // ~45 fps cadence on mobile (20.8ms interval)
 
   useFrame((state) => {
     if (typeof document !== 'undefined' && document.hidden) {
+      return;
+    }
+
+    // Do not run continuous render loop behind the opaque loading overlay before the scene is ready
+    if (typeof window !== 'undefined' && !(window as any).__PREGAME_SCENE_READY) {
       return;
     }
 
@@ -36,6 +40,11 @@ function MobileFrameRateController({ isMobile }: { isMobile: boolean }) {
       state.gl.render(state.scene, state.camera);
       return;
     }
+
+    const scrollVelocity = useExperienceStore.getState().scrollVelocity;
+    const isScrolling = scrollVelocity > 0.005;
+    // Paced cadence: ~45 fps during active scroll/interaction, ~30 fps when idle on mobile to keep main thread responsive
+    const minInterval = isScrolling ? 1 / 48 : 1 / 30;
 
     const now = performance.now();
     const elapsed = (now - lastRenderTime.current) / 1000;
@@ -70,11 +79,7 @@ function GpuWarmup() {
             return (window as any).scheduler.yield();
           }
           return new Promise<void>((resolve) => {
-            if (typeof requestAnimationFrame === 'function') {
-              requestAnimationFrame(() => resolve());
-            } else {
-              setTimeout(resolve, 0);
-            }
+            setTimeout(resolve, 0);
           });
         };
 
@@ -125,8 +130,7 @@ function GpuWarmup() {
           }
         });
 
-        // 2. Upload textures to GPU cooperatively in micro-slices (1-2 per frame)
-        let count = 0;
+        // 2. Upload textures to GPU cooperatively in micro-slices (1 per frame/slice)
         for (const tex of texturesToInit) {
           if (!isMounted) return;
           try {
@@ -134,10 +138,7 @@ function GpuWarmup() {
           } catch {
             // Ignore texture init failure for individual slot
           }
-          count++;
-          if (count % 2 === 0) {
-            await yieldControl();
-          }
+          await yieldControl();
         }
 
         await yieldControl();

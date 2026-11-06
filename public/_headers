@@ -38,6 +38,9 @@
 /assets/cards/*
   Cache-Control: public, max-age=31536000, immutable
 
+/assets/images/cards/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /assets/brand/*
   Cache-Control: public, max-age=31536000, immutable
 

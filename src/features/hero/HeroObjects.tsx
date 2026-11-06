@@ -345,14 +345,20 @@ export function HeroObjects() {
 
     // Stagger initial prefetch so Scene 01's first usable frame renders with zero contention
     timerId = setTimeout(() => {
-      schedulePrefetch(useExperienceStore.getState().activeSceneIndex, 400);
-    }, 1400);
+      if (typeof window !== 'undefined' && (window as any).__PREGAME_SCENE_READY) {
+        schedulePrefetch(useExperienceStore.getState().activeSceneIndex, 400);
+      }
+    }, 4500);
 
     let lastScene = useExperienceStore.getState().activeSceneIndex;
+    let hasTriggeredScrollPrefetch = false;
     const unsub = useExperienceStore.subscribe((state) => {
       if (state.activeSceneIndex !== lastScene) {
         lastScene = state.activeSceneIndex;
         schedulePrefetch(lastScene);
+      } else if (!hasTriggeredScrollPrefetch && (state.scrollProgress > 0.05 || state.storyProgress > 0.05)) {
+        hasTriggeredScrollPrefetch = true;
+        schedulePrefetch(state.activeSceneIndex, 200);
       }
     });
 
