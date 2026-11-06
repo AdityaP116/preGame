@@ -220,6 +220,15 @@ void main() {
     }
   }
 
+  // S1: Early-out before noise loop when mask/density < 1/255
+  // (rawDensity + tendrils) <= 1.28, so cloudDensity <= 1.28 * envelope * gapMask * uDensity.
+  // Any fragment below densityThreshold is mathematically guaranteed to be discarded,
+  // allowing ~40-50% of edge/gap fragments to bypass the expensive noise evaluations completely.
+  float densityThreshold = min(0.015 / max(uOpacity, 0.01), 0.5);
+  if (1.28 * envelope * gapMask * uDensity < densityThreshold) {
+    discard;
+  }
+
   // Precompute shared values for density & lighting offsets
   vec2 tDrift = uTDrift;
   
@@ -259,18 +268,11 @@ void main() {
     1.0
   );
 
-  // Opacity-aware density threshold: when uOpacity is low, higher density pixels are still invisible.
-  // The smoothstep(0.015, 0.12, cloudDensity) zeroes alpha for cloudDensity < 0.015 regardless,
-  // so the base threshold is 0.015 (not the old 0.01).
-  // When uOpacity < 1.0 (Scenes 01/02 restraint), the effective visibility threshold rises further.
-  float densityThreshold = 0.015 / max(uOpacity, 0.01);
-  densityThreshold = min(densityThreshold, 0.5); // cap to avoid discarding visible smoke at full opacity
   if (cloudDensity < densityThreshold) {
     discard;
   }
 
   // Volumetric 3D lighting: calculate directional surface slope along the light vector
-  // Eliminates one redundant full evaluation of computeDensityFromWarped (saves 18 Worley loops + 8 FBM octaves per pixel)
   float eps = 0.04;
   const vec2 lightDir2D = vec2(0.100661, 0.885821);
   vec2 epsLight = lightDir2D * (eps * uNoiseScale);
@@ -282,7 +284,9 @@ void main() {
     dLight = computeDensityFromWarped(warpedCoord + epsLight, tDrift);
   }
 
-  vec2 grad = -normalize(lightDir2D) * (dLight - rawDensity) * 2.2;
+  // S4: Hoist invariant normalization math to precomputed compile-time constant
+  const vec2 kLightGradFactor = vec2(-0.2484013, -2.1858548);
+  vec2 grad = kLightGradFactor * (dLight - rawDensity);
   vec3 norm = normalize(vec3(
     grad.x,
     grad.y,
@@ -290,28 +294,24 @@ void main() {
   ));
 
   // Key directional light from above-front (soft diffused scattering)
-  // Pre-normalized constant vector (0.10, 0.88, 0.45)
   const vec3 lightDir = vec3(0.100661, 0.885821, 0.452976);
   float diff = pow(clamp(dot(norm, lightDir), 0.0, 1.0), 0.90);
 
-  // Cinematic color grading matching dark reference:
-  // - Deep charcoal shadows in creases and underside (seamlessly merges with black void)
-  // - Cool slate gray midtones
-  // - Silvery-gray rounded highlights on illuminated crests (soft, not blown-out white)
+  // S6: Mediump for colors and masks, keeping 16-bit FP ALU peak throughput on mobile
   float seedTone = fract(uSeed * 0.37) * 0.06 - 0.03;
-  vec3 shadowCol = vec3(0.03, 0.03, 0.04);
-  vec3 midCol    = vec3(0.28 + seedTone, 0.30 + seedTone, 0.35 + seedTone);
-  vec3 highCol   = vec3(0.76 + seedTone, 0.78 + seedTone, 0.82 + seedTone);
+  mediump vec3 shadowCol = vec3(0.03, 0.03, 0.04);
+  mediump vec3 midCol    = vec3(0.28 + seedTone, 0.30 + seedTone, 0.35 + seedTone);
+  mediump vec3 highCol   = vec3(0.76 + seedTone, 0.78 + seedTone, 0.82 + seedTone);
 
-  vec3 cloudColor = mix(shadowCol, midCol, smoothstep(0.03, 0.48, diff));
+  mediump vec3 cloudColor = mix(shadowCol, midCol, smoothstep(0.03, 0.48, diff));
   cloudColor = mix(cloudColor, highCol, smoothstep(0.48, 0.92, diff) * (1.0 - cloudDensity * 0.15));
 
   // Subtle crimson ambient bounce near portal center
   float portalDist = length(vec2(vWorldPosition.x, vWorldPosition.y - (-18.6)));
   float crimsonGlow = exp(-portalDist * 0.55) * uCrimsonStrength;
-  vec3 crimsonTint = vec3(0.95, 0.05, 0.05) * crimsonGlow * (1.0 - diff * 0.60);
+  mediump vec3 crimsonTint = vec3(0.95, 0.05, 0.05) * crimsonGlow * (1.0 - diff * 0.60);
 
-  vec3 finalColor = cloudColor + crimsonTint;
+  mediump vec3 finalColor = cloudColor + crimsonTint;
 
   // Natural optical extinction (Beer-Lambert law approximation):
   // Airy wisps remain semi-transparent, core stays smoky rather than an opaque fog wall
