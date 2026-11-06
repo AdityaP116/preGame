@@ -10,6 +10,7 @@ import { HeroCamera } from './HeroCamera';
 import { HeroLighting } from './HeroLighting';
 import { HeroObjects } from './HeroObjects';
 import { HeroAtmosphere } from './HeroAtmosphere';
+import { initScenePipeline, registerPipelineRenderer } from '../story/scenePipeline';
 
 /**
  * RenderController (Priority 1 Render Manager)
@@ -51,6 +52,9 @@ function GpuWarmup() {
   const warmedUp = useRef(false);
 
   useEffect(() => {
+    registerPipelineRenderer(gl, scene, camera);
+    const teardownPipeline = initScenePipeline();
+
     if (warmedUp.current) return;
     warmedUp.current = true;
 
@@ -160,6 +164,7 @@ function GpuWarmup() {
 
     return () => {
       isMounted = false;
+      teardownPipeline();
     };
   }, [gl, scene, camera]);
 
