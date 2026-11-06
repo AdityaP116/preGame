@@ -179,3 +179,4 @@ export function initScenePipeline(): () => void {
     initialized = false;
   };
 }
+
