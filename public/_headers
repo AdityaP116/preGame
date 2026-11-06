@@ -11,11 +11,6 @@
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
 
-# loader.css is stable and versioned-by-name; 7-day primary cache is safe
-/loader.css
-  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
-  X-Content-Type-Options: nosniff
-
 # Content-hashed Vite bundles (safe for long-lived immutable cache)
 /assets/*.js
   Cache-Control: public, max-age=31536000, immutable
@@ -36,22 +31,20 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 # Unhashed static assets (images, textures, audio, 3D models)
-# Extended to 7-day primary cache; Cloudflare serves stale for 30 days while revalidating.
-# Assets are unhashed so cannot use immutable; 7d is safe for stable creative assets.
 /assets/brand/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /assets/images/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /assets/textures/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /assets/3d/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /assets/audio/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /*.png
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
