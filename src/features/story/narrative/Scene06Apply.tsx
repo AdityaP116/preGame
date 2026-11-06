@@ -225,9 +225,7 @@ export function Scene06Apply() {
     }
   }, []);
 
-  if (masterOpacity <= 0.005) {
-    return null;
-  }
+  const isHidden = masterOpacity <= 0.005;
 
   return (
     <div
@@ -236,7 +234,7 @@ export function Scene06Apply() {
         position: 'absolute',
         inset: 0,
         pointerEvents: isInteractive ? 'auto' : 'none',
-        display: 'flex',
+        display: isHidden ? 'none' : 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
         alignItems: 'center',
@@ -244,7 +242,7 @@ export function Scene06Apply() {
         overflow: 'hidden',
         zIndex: 26,
         transform: `translate3d(${translateX.toFixed(2)}vw, ${translateY.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`,
-        willChange: 'transform, opacity',
+        willChange: isHidden ? 'auto' : 'transform, opacity',
       }}
     >
       {/* Centered Composition Container matching reference layout */}
