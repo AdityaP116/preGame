@@ -72,29 +72,37 @@ export function HeroCopy() {
       >
         PLAY. DARE. CONNECT.
       </p>
-      <img
-        src={
-          isMobile
-            ? '/assets/brand/pregame-hero-title-mobile.png'
-            : '/assets/brand/pregame-hero-title.png'
-        }
-        alt="INDIA'S BIGGEST PARTY COMPETITION"
-        draggable={false}
-        decoding="async"
-        style={{
-          display: 'block',
-          width: '100%',
-          height: 'auto',
-          objectFit: 'contain',
-          objectPosition: isMobile ? 'center' : 'left bottom',
-          margin: isMobile ? '0 auto' : '0',
-          userSelect: 'none',
-          pointerEvents: 'none',
-          filter: isMobile
-            ? 'drop-shadow(0 6px 12px rgba(0,0,0,0.65))'
-            : 'drop-shadow(0 14px 20px rgba(0,0,0,0.65))',
-        }}
-      />
+      <picture>
+        {isMobile && (
+          <source
+            srcSet="/assets/brand/pregame-hero-title-mobile.webp"
+            type="image/webp"
+          />
+        )}
+        <img
+          src={
+            isMobile
+              ? '/assets/brand/pregame-hero-title-mobile.png'
+              : '/assets/brand/pregame-hero-title.png'
+          }
+          alt="INDIA'S BIGGEST PARTY COMPETITION"
+          draggable={false}
+          decoding="async"
+          style={{
+            display: 'block',
+            width: '100%',
+            height: 'auto',
+            objectFit: 'contain',
+            objectPosition: isMobile ? 'center' : 'left bottom',
+            margin: isMobile ? '0 auto' : '0',
+            userSelect: 'none',
+            pointerEvents: 'none',
+            filter: isMobile
+              ? 'drop-shadow(0 6px 12px rgba(0,0,0,0.65))'
+              : 'drop-shadow(0 14px 20px rgba(0,0,0,0.65))',
+          }}
+        />
+      </picture>
     </div>
   );
 }
