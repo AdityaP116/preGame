@@ -4,6 +4,7 @@ import { useRef, useEffect, Suspense } from 'react';
 import { HERO_SCENE_CONFIG } from '../../config/scene.config';
 import { useDeviceClass } from '../../hooks/useDeviceClass';
 import { useExperienceStore } from '../../store/useExperienceStore';
+import { hasPerfFlag } from '../../utils/perfFlags';
 
 import { HeroCamera } from './HeroCamera';
 import { HeroLighting } from './HeroLighting';
@@ -11,47 +12,34 @@ import { HeroObjects } from './HeroObjects';
 import { HeroAtmosphere } from './HeroAtmosphere';
 
 /**
- * MobileFrameRateController (Priority 1 Render Manager)
- * 
- * Regulates the mobile WebGL render loop:
- * - On 90Hz displays (like Samsung Galaxy A13 5G), uncapped rendering attempts 90 draws/sec (11.1ms frame budget),
- *   which starves the dual-core Mali GPU, causing Android SurfaceFlinger compositor locks and whole-phone lag.
- * - By pacing mobile rendering to ~45 fps (20.8ms interval), every render aligns cleanly with 90Hz VSync (every 2nd tick),
- *   doubling the GPU budget per frame, keeping temperatures cool, and preventing Android UI freezes.
- * - Desktops run at uncapped native refresh rates (60Hz, 120Hz, 144Hz+).
+ * RenderController (Priority 1 Render Manager)
+ *
+ * Handles manual rendering at priority 1 (runs after all other useFrame hooks):
+ * - Renders every frame at the native refresh rate on both desktop and mobile.
  * - When the page/tab is backgrounded (document.hidden), skips rendering completely (0% CPU/GPU).
  */
-function MobileFrameRateController({ isMobile }: { isMobile: boolean }) {
-  const lastRenderTime = useRef(0);
+function RenderController() {
+  const frameCount = useRef(0);
 
   useFrame((state) => {
     if (typeof document !== 'undefined' && document.hidden) {
       return;
     }
 
-    // Do not run continuous render loop behind the opaque loading overlay before the scene is ready
-    if (typeof window !== 'undefined' && !(window as any).__PREGAME_SCENE_READY) {
-      return;
-    }
-
     state.gl.setClearColor(0x000000, 0);
+    state.gl.render(state.scene, state.camera);
 
-    if (!isMobile) {
-      state.gl.render(state.scene, state.camera);
-      return;
-    }
-
-    const scrollVelocity = useExperienceStore.getState().scrollVelocity;
-    const isScrolling = scrollVelocity > 0.005;
-    // Paced cadence: ~45 fps during active scroll/interaction, ~30 fps when idle on mobile to keep main thread responsive
-    const minInterval = isScrolling ? 1 / 48 : 1 / 30;
-
-    const now = performance.now();
-    const elapsed = (now - lastRenderTime.current) / 1000;
-
-    if (elapsed >= minInterval) {
-      lastRenderTime.current = now;
-      state.gl.render(state.scene, state.camera);
+    // DEV: Log renderer info every 60 frames when ?perf=render-info
+    if (hasPerfFlag('render-info')) {
+      frameCount.current++;
+      if (frameCount.current % 60 === 0) {
+        const info = state.gl.info;
+        const db = state.gl.domElement;
+        console.log(
+          `[PERF] frame=${frameCount.current} calls=${info.render.calls} tris=${info.render.triangles} ` +
+          `drawBuf=${db.width}x${db.height} dpr=${state.gl.getPixelRatio()}`
+        );
+      }
     }
   }, 1);
 
@@ -189,7 +177,7 @@ export function HeroScene() {
       <Canvas
         shadows={!isMobile}
         frameloop={formOpen ? 'never' : 'always'}
-        dpr={isMobile ? [1, 1.5] : [1, 1.5]}
+        dpr={hasPerfFlag('half-dpr') ? [1, 1] : (isMobile ? [1, 1.5] : [1, 1.5])}
         camera={{
           position: camera.position,
           fov: camera.fov,
@@ -197,7 +185,7 @@ export function HeroScene() {
           far: camera.far,
         }}
         gl={{
-          antialias: true,
+          antialias: !hasPerfFlag('no-antialias'),
           alpha: true,
           powerPreference: 'high-performance',
           stencil: false,
@@ -206,16 +194,16 @@ export function HeroScene() {
           gl.setClearColor(0x000000, 0);
         }}
       >
-        <fog attach="fog" args={['#020202', 8, 26]} />
+        {!hasPerfFlag('no-fog') && <fog attach="fog" args={['#020202', 8, 26]} />}
 
         <HeroCamera />
-        <HeroLighting />
+        {!hasPerfFlag('no-lighting') && <HeroLighting />}
         <Suspense fallback={null}>
           <HeroObjects />
-          <GpuWarmup />
+          {!hasPerfFlag('no-warmup') && <GpuWarmup />}
         </Suspense>
-        <HeroAtmosphere />
-        <MobileFrameRateController isMobile={isMobile} />
+        {!hasPerfFlag('no-atmosphere') && <HeroAtmosphere />}
+        <RenderController />
       </Canvas>
     </div>
   );
