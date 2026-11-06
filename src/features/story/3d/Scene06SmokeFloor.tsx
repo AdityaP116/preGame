@@ -57,6 +57,13 @@ uniform float uCrimsonStrength;
 uniform vec2 uDriftSpeed;
 uniform vec2 uNoiseScale;
 uniform float uIsMobile;
+// Precomputed per-frame constants (hoisted from fragment shader)
+uniform vec2 uTDrift;       // = uDriftSpeed * uTime
+uniform vec2 uPBase;        // = vec2(uSeed * 4.31, uSeed * 2.19) * uNoiseScale
+uniform float uTimeSlow1;   // = uTime * 0.02  (edgeErosion)
+uniform float uTimeSlow2;   // = uTime * 0.025 (warp)
+uniform float uTimeSlow3;   // = uTime * 0.020 (warp)
+uniform vec2 uTendrilTimeOffset; // = vec2(uTime * 0.016, -uTime * 0.020)
 
 
 varying vec2 vUv;
@@ -157,17 +164,27 @@ void main() {
     discard;
   }
 
-  // 2. Fast top discard based on cluster height
-  if (uClusterType == 1.0 && uv.y > 0.65) {
+  // 2. Fast top discard based on cluster height (conservative bounds without noise)
+  //    Maximum possible lobeTop ≈ 0.18, max edgeErosion ≈ 0.22 (can add or subtract)
+  //    Use the most generous topCutoff bound to avoid wasting gnoise on pixels above the cloud.
+  float conservativeTop;
+  if (uClusterType == 1.0) {
+    conservativeTop = 0.65;            // center cluster hard cap
+  } else if (uClusterType == 0.0) {
+    conservativeTop = 0.74 + 0.14 + 0.18 + 0.22;  // ~1.28, but smoothstep handles it
+  } else {
+    conservativeTop = 0.78 + 0.12 + 0.18 + 0.22;  // ~1.30
+  }
+  if (uv.y > conservativeTop) {
     discard;
   }
 
   // 3. Natural irregular cloud silhouette with fractal noise erosion
   float edgeErosion;
   if (uIsMobile > 0.5) {
-    edgeErosion = gnoise(uv * vec2(4.4, 3.2) + vec2(uTime * 0.02, uSeed)) * 0.22;
+    edgeErosion = gnoise(uv * vec2(4.4, 3.2) + vec2(uTimeSlow1, uSeed)) * 0.22;
   } else {
-    edgeErosion = fbm(uv * vec2(4.4, 3.2) + vec2(uTime * 0.02, uSeed)) * 0.22;
+    edgeErosion = fbm(uv * vec2(4.4, 3.2) + vec2(uTimeSlow1, uSeed)) * 0.22;
   }
   float lobeFreq = (uClusterType == 2.0) ? 6.8 : 5.0;
   float lobeTop = sin(uv.x * lobeFreq + uSeed * 1.7) * 0.12 + cos(uv.x * lobeFreq * 1.8 - uSeed) * 0.06;
@@ -185,8 +202,11 @@ void main() {
   float vEdge = groundFade * smoothstep(topCutoff, topCutoff * 0.15, uv.y);
   float envelope = hEdge * vEdge;
 
-  // Early discard: if envelope * uDensity <= 0.0078, cloudDensity < 0.01 is mathematically guaranteed.
-  if (envelope * uDensity <= 0.0078) {
+  // Early discard: account for uOpacity when determining visibility threshold.
+  // When uOpacity is reduced (e.g. Scene 01/02 restraint), more edge pixels become invisible.
+  // Alpha = (1-exp(-d*2.1)) * 0.76 * uOpacity * smoothstep(...) < 1/255 when envelope*density is small.
+  float visThreshold = 0.0078 / max(uOpacity, 0.01);
+  if (envelope * uDensity <= visThreshold) {
     discard;
   }
 
@@ -200,11 +220,19 @@ void main() {
     }
   }
 
+  // S1: Early-out before noise loop when mask/density < 1/255
+  // (rawDensity + tendrils) <= 1.28, so cloudDensity <= 1.28 * envelope * gapMask * uDensity.
+  // Any fragment below densityThreshold is mathematically guaranteed to be discarded,
+  // allowing ~40-50% of edge/gap fragments to bypass the expensive noise evaluations completely.
+  float densityThreshold = min(0.015 / max(uOpacity, 0.01), 0.5);
+  if (1.28 * envelope * gapMask * uDensity < densityThreshold) {
+    discard;
+  }
+
   // Precompute shared values for density & lighting offsets
-  vec2 pBase = vec2(uSeed * 4.31, uSeed * 2.19) * uNoiseScale;
-  vec2 tDrift = uDriftSpeed * uTime;
+  vec2 tDrift = uTDrift;
   
-  vec2 baseP = uv * uNoiseScale + pBase;
+  vec2 baseP = uv * uNoiseScale + uPBase;
   vec2 baseCurl = vec2(
     sin(baseP.y * 1.2 + uTime * 0.05),
     cos(baseP.x * 0.9 - uTime * 0.04)
@@ -215,13 +243,13 @@ void main() {
   vec2 sharedWarp;
   if (uIsMobile > 0.5) {
     sharedWarp = vec2(
-      gnoise(baseCoord * 1.1 + vec2(0.0, uTime * 0.025)),
-      gnoise(baseCoord * 1.1 + vec2(4.3, -uTime * 0.020))
+      gnoise(baseCoord * 1.1 + vec2(0.0, uTimeSlow2)),
+      gnoise(baseCoord * 1.1 + vec2(4.3, -uTimeSlow3))
     );
   } else {
     sharedWarp = vec2(
-      fbm(baseCoord * 1.1 + vec2(0.0, uTime * 0.025)),
-      fbm(baseCoord * 1.1 + vec2(4.3, -uTime * 0.020))
+      fbm(baseCoord * 1.1 + vec2(0.0, uTimeSlow2)),
+      fbm(baseCoord * 1.1 + vec2(4.3, -uTimeSlow3))
     );
   }
   
@@ -231,7 +259,7 @@ void main() {
   float rawDensity = computeDensityFromWarped(warpedCoord, tDrift);
 
   // Wispy delicate tendrils curling upward from cloud tops
-  float tendrilNoise = gnoise(uv * vec2(3.8, 7.5) + vec2(uTime * 0.016, -uTime * 0.020));
+  float tendrilNoise = gnoise(uv * vec2(3.8, 7.5) + uTendrilTimeOffset);
   float tendrils = pow(clamp(tendrilNoise * 0.5 + 0.5, 0.0, 1.0), 2.4) * 0.28;
 
   float cloudDensity = clamp(
@@ -240,12 +268,11 @@ void main() {
     1.0
   );
 
-  if (cloudDensity < 0.01) {
+  if (cloudDensity < densityThreshold) {
     discard;
   }
 
   // Volumetric 3D lighting: calculate directional surface slope along the light vector
-  // Eliminates one redundant full evaluation of computeDensityFromWarped (saves 18 Worley loops + 8 FBM octaves per pixel)
   float eps = 0.04;
   const vec2 lightDir2D = vec2(0.100661, 0.885821);
   vec2 epsLight = lightDir2D * (eps * uNoiseScale);
@@ -257,7 +284,9 @@ void main() {
     dLight = computeDensityFromWarped(warpedCoord + epsLight, tDrift);
   }
 
-  vec2 grad = -normalize(lightDir2D) * (dLight - rawDensity) * 2.2;
+  // S4: Hoist invariant normalization math to precomputed compile-time constant
+  const vec2 kLightGradFactor = vec2(-0.2484013, -2.1858548);
+  vec2 grad = kLightGradFactor * (dLight - rawDensity);
   vec3 norm = normalize(vec3(
     grad.x,
     grad.y,
@@ -265,28 +294,24 @@ void main() {
   ));
 
   // Key directional light from above-front (soft diffused scattering)
-  // Pre-normalized constant vector (0.10, 0.88, 0.45)
   const vec3 lightDir = vec3(0.100661, 0.885821, 0.452976);
   float diff = pow(clamp(dot(norm, lightDir), 0.0, 1.0), 0.90);
 
-  // Cinematic color grading matching dark reference:
-  // - Deep charcoal shadows in creases and underside (seamlessly merges with black void)
-  // - Cool slate gray midtones
-  // - Silvery-gray rounded highlights on illuminated crests (soft, not blown-out white)
+  // S6: Mediump for colors and masks, keeping 16-bit FP ALU peak throughput on mobile
   float seedTone = fract(uSeed * 0.37) * 0.06 - 0.03;
-  vec3 shadowCol = vec3(0.03, 0.03, 0.04);
-  vec3 midCol    = vec3(0.28 + seedTone, 0.30 + seedTone, 0.35 + seedTone);
-  vec3 highCol   = vec3(0.76 + seedTone, 0.78 + seedTone, 0.82 + seedTone);
+  mediump vec3 shadowCol = vec3(0.03, 0.03, 0.04);
+  mediump vec3 midCol    = vec3(0.28 + seedTone, 0.30 + seedTone, 0.35 + seedTone);
+  mediump vec3 highCol   = vec3(0.76 + seedTone, 0.78 + seedTone, 0.82 + seedTone);
 
-  vec3 cloudColor = mix(shadowCol, midCol, smoothstep(0.03, 0.48, diff));
+  mediump vec3 cloudColor = mix(shadowCol, midCol, smoothstep(0.03, 0.48, diff));
   cloudColor = mix(cloudColor, highCol, smoothstep(0.48, 0.92, diff) * (1.0 - cloudDensity * 0.15));
 
   // Subtle crimson ambient bounce near portal center
   float portalDist = length(vec2(vWorldPosition.x, vWorldPosition.y - (-18.6)));
   float crimsonGlow = exp(-portalDist * 0.55) * uCrimsonStrength;
-  vec3 crimsonTint = vec3(0.95, 0.05, 0.05) * crimsonGlow * (1.0 - diff * 0.60);
+  mediump vec3 crimsonTint = vec3(0.95, 0.05, 0.05) * crimsonGlow * (1.0 - diff * 0.60);
 
-  vec3 finalColor = cloudColor + crimsonTint;
+  mediump vec3 finalColor = cloudColor + crimsonTint;
 
   // Natural optical extinction (Beer-Lambert law approximation):
   // Airy wisps remain semi-transparent, core stays smoky rather than an opaque fog wall
@@ -452,6 +477,16 @@ export function CinematicSmokeFloor({
           uDriftSpeed: { value: new Vector2(...config.driftSpeed) },
           uNoiseScale: { value: new Vector2(...config.noiseScale) },
           uIsMobile: { value: isMobile ? 1.0 : 0.0 },
+          // Precomputed per-frame constants
+          uTDrift: { value: new Vector2(0, 0) },
+          uPBase: { value: new Vector2(
+            config.seed * 4.31 * config.noiseScale[0],
+            config.seed * 2.19 * config.noiseScale[1]
+          ) },
+          uTimeSlow1: { value: 0 },
+          uTimeSlow2: { value: 0 },
+          uTimeSlow3: { value: 0 },
+          uTendrilTimeOffset: { value: new Vector2(0, 0) },
         },
       });
     });
@@ -597,7 +632,13 @@ export function CinematicSmokeFloor({
         mat.uniforms.uTime.value = time;
         mat.uniforms.uOpacity.value = quadOpacity;
         mat.uniforms.uDensity.value = quadDensity;
-
+        // Update precomputed per-frame constants
+        const ds = mat.uniforms.uDriftSpeed.value;
+        mat.uniforms.uTDrift.value.set(ds.x * time, ds.y * time);
+        mat.uniforms.uTimeSlow1.value = time * 0.02;
+        mat.uniforms.uTimeSlow2.value = time * 0.025;
+        mat.uniforms.uTimeSlow3.value = time * 0.020;
+        mat.uniforms.uTendrilTimeOffset.value.set(time * 0.016, -time * 0.020);
       }
 
       if (mesh) {

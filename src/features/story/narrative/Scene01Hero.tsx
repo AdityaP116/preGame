@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect } from 'react';
 import { HeroCopy } from '../../hero/HeroCopy';
 import { HeroCTA } from '../../hero/HeroCTA';
 import { HeroInteractionManager } from '../../hero/HeroInteractionManager';
@@ -20,13 +20,8 @@ import { useDeviceClass } from '../../../hooks/useDeviceClass';
 export function Scene01Hero() {
   const deviceClass = useDeviceClass();
   const isMobile = deviceClass === 'mobile';
+  const rootRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(() => {
-    const state = useExperienceStore.getState();
-    const isScene01 = state.activeSceneIndex === 0;
-    const fade = isScene01 ? Math.max(0, 1 - Math.max(0, (state.scrollProgress - 0.08) / 0.20)) : 0;
-    return fade > 0.01;
-  });
 
   useEffect(() => {
     const handleSceneReady = () => {
@@ -65,13 +60,15 @@ export function Scene01Hero() {
         indicatorRef.current.style.opacity = fade.toString();
         indicatorRef.current.style.visibility = fade <= 0.005 ? 'hidden' : 'visible';
       }
-      
-      const newIsVisible = fade > 0.01;
-      setIsVisible((prev) => (prev !== newIsVisible ? newIsVisible : prev));
+
+      const layerVisible = isScene01 || (state.activeSceneIndex === 1 && state.scrollProgress < 0.28);
+      if (rootRef.current) {
+        rootRef.current.style.visibility = layerVisible ? 'visible' : 'hidden';
+      }
     });
   }, []);
 
-  const nextSceneIndicator = isVisible ? (
+  const nextSceneIndicator = (
     <div
       ref={indicatorRef}
       style={{
@@ -82,7 +79,8 @@ export function Scene01Hero() {
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        opacity: 1, // Controlled by imperative ref
+        opacity: 1, // Controlled imperatively by indicatorRef
+        visibility: 'visible',
         pointerEvents: 'none',
         zIndex: 25,
       }}
@@ -123,15 +121,11 @@ export function Scene01Hero() {
         </span>
       </div>
     </div>
-  ) : null;
-
-  const isScene01 = useExperienceStore.getState().activeSceneIndex === 0;
-  if (!isScene01 && !isVisible) {
-    return null;
-  }
+  );
 
   return (
     <div
+      ref={rootRef}
       className="scene-layer scene-layer--01"
       style={{
         position: 'absolute',

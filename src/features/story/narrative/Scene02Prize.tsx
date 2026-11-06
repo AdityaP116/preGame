@@ -12,81 +12,78 @@ import { MOBILE_TARGETS } from '../story.types';
  */
 
 export function Scene02Prize() {
-  const isNearScene02 = useExperienceStore((state) =>
-    state.activeSceneIndex === 1 ||
-    (state.activeSceneIndex === 0 && state.scrollProgress > 0.35) ||
-    (state.activeSceneIndex === 2 && (state.sceneProgresses[2] ?? 0) < 0.40)
-  );
-
-  if (!isNearScene02) {
-    return null;
-  }
-
-  return <Scene02PrizeContent />;
-}
-
-function Scene02PrizeContent() {
   const deviceClass = useDeviceClass();
   const isMobile = deviceClass === 'mobile';
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const scrollProgress = useExperienceStore((state) => state.scrollProgress);
-  const activeSceneIndex = useExperienceStore((state) => state.activeSceneIndex);
-  const p2 = useExperienceStore((state) => state.sceneProgresses[2] ?? 0);
-
-  // Smooth Hermite entrance as camera arrives in Scene 02 vault (0.38 -> 0.70)
-  const enterProgress = Math.min(1, Math.max(0, (scrollProgress - 0.38) / 0.32));
-  const smoothEnter = enterProgress * enterProgress * (3 - 2 * enterProgress);
-
-  // Initial mobile transition state
-  const initialStoryProgress = isMobile ? useExperienceStore.getState().storyProgress : 0;
-  const initialHandoff = isMobile
-    ? Math.min(1, Math.max(0, (initialStoryProgress - MOBILE_TARGETS[1]) / (MOBILE_TARGETS[2] - MOBILE_TARGETS[1])))
-    : 0;
-  const initialEaseT = initialHandoff * initialHandoff * (3 - 2 * initialHandoff);
-
-  // Smooth exit when Scene 03 begins
-  const exitProgress = isMobile
-    ? initialEaseT
-    : (activeSceneIndex >= 2 ? Math.min(1, p2 * 3.5) : 0);
-  const opacity = Math.min(1, Math.max(0, smoothEnter * (1 - exitProgress)));
-
-  const translateY = isMobile ? -initialEaseT * 100 : 0;
-
   useEffect(() => {
-    if (!isMobile) return;
     const el = rootRef.current;
     if (!el) return;
 
-    let prevEase = -1;
+    let prevOpacity = -1;
+    let prevTranslateY = -999;
 
     const unsubscribe = useExperienceStore.subscribe((state) => {
-      if (state.activeSceneIndex > 2) return;
+      const activeSceneIndex = state.activeSceneIndex;
+      const scrollProgress = state.scrollProgress;
+      const p2 = state.sceneProgresses[2] ?? 0;
 
-      const sp = state.storyProgress;
-      const mobileHandoff = Math.min(
-        1,
-        Math.max(0, (sp - MOBILE_TARGETS[1]) / (MOBILE_TARGETS[2] - MOBILE_TARGETS[1])),
-      );
-      const easeT = mobileHandoff * mobileHandoff * (3 - 2 * mobileHandoff);
+      let currentOpacity = 0;
+      let currentTranslateY = 0;
 
-      if (Math.abs(easeT - prevEase) < 0.0001) return;
-      prevEase = easeT;
+      if (isMobile) {
+        if (activeSceneIndex > 2) {
+          currentOpacity = 0;
+        } else {
+          const sp = state.storyProgress;
+          const mobileHandoff = Math.min(
+            1,
+            Math.max(0, (sp - MOBILE_TARGETS[1]) / (MOBILE_TARGETS[2] - MOBILE_TARGETS[1])),
+          );
+          const easeT = mobileHandoff * mobileHandoff * (3 - 2 * mobileHandoff);
+          currentOpacity = Math.min(1, Math.max(0, 1 - easeT));
+          currentTranslateY = -easeT * 100;
+        }
+      } else {
+        // Desktop smooth Hermite entrance as camera arrives in Scene 02 vault (0.38 -> 0.70)
+        const enterProgress = Math.min(1, Math.max(0, (scrollProgress - 0.38) / 0.32));
+        const smoothEnter = enterProgress * enterProgress * (3 - 2 * enterProgress);
+        const exitProgress = activeSceneIndex >= 2 ? Math.min(1, p2 * 3.5) : 0;
+        currentOpacity = Math.min(1, Math.max(0, smoothEnter * (1 - exitProgress)));
+        currentTranslateY = 0;
+      }
 
-      const currentOpacity = Math.min(1, Math.max(0, 1 - easeT));
-      const currentTranslateY = -easeT * 100;
+      if (
+        Math.abs(currentOpacity - prevOpacity) < 0.0001 &&
+        Math.abs(currentTranslateY - prevTranslateY) < 0.01
+      ) {
+        return;
+      }
+
+      prevOpacity = currentOpacity;
+      prevTranslateY = currentTranslateY;
 
       el.style.opacity = currentOpacity.toFixed(4);
-      el.style.transform = `translate3d(0, ${currentTranslateY.toFixed(2)}%, 0)`;
+      if (isMobile) {
+        el.style.transform = `translate3d(0, ${currentTranslateY.toFixed(2)}%, 0)`;
+      }
       el.style.visibility = currentOpacity <= 0.005 ? 'hidden' : 'visible';
     });
 
     return unsubscribe;
   }, [isMobile]);
 
-  if (opacity <= 0.005 && !isMobile) {
-    return null;
-  }
+  // Initial render styles from state
+  const initialOpacity = (() => {
+    const state = useExperienceStore.getState();
+    const idx = state.activeSceneIndex;
+    if (idx === 1) return 1;
+    if (idx === 0) {
+      const enter = Math.min(1, Math.max(0, (state.scrollProgress - 0.38) / 0.32));
+      return enter * enter * (3 - 2 * enter);
+    }
+    return 0;
+  })();
 
   return (
     <div
@@ -101,9 +98,8 @@ function Scene02PrizeContent() {
         justifyContent: 'space-between',
         padding: isMobile ? '16px 20px' : 'clamp(20px, 4vw, 48px)',
         paddingTop: isMobile ? '80px' : 'clamp(80px, 10vh, 120px)',
-        opacity,
-        transform: isMobile && translateY !== 0 ? `translate3d(0, ${translateY.toFixed(2)}%, 0)` : undefined,
-        willChange: isMobile ? 'transform, opacity' : 'auto',
+        opacity: initialOpacity,
+        visibility: initialOpacity <= 0.005 ? 'hidden' : 'visible',
         zIndex: 24,
       }}
     >

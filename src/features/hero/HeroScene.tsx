@@ -4,12 +4,12 @@ import { useRef, useEffect, Suspense } from 'react';
 import { HERO_SCENE_CONFIG } from '../../config/scene.config';
 import { useDeviceClass } from '../../hooks/useDeviceClass';
 import { useExperienceStore } from '../../store/useExperienceStore';
-import { hasPerfFlag } from '../../utils/perfFlags';
 
 import { HeroCamera } from './HeroCamera';
 import { HeroLighting } from './HeroLighting';
 import { HeroObjects } from './HeroObjects';
 import { HeroAtmosphere } from './HeroAtmosphere';
+import { initScenePipeline, registerPipelineRenderer } from '../story/scenePipeline';
 
 /**
  * RenderController (Priority 1 Render Manager)
@@ -19,8 +19,6 @@ import { HeroAtmosphere } from './HeroAtmosphere';
  * - When the page/tab is backgrounded (document.hidden), skips rendering completely (0% CPU/GPU).
  */
 function RenderController() {
-  const frameCount = useRef(0);
-
   useFrame((state) => {
     if (typeof document !== 'undefined' && document.hidden) {
       return;
@@ -28,19 +26,6 @@ function RenderController() {
 
     state.gl.setClearColor(0x000000, 0);
     state.gl.render(state.scene, state.camera);
-
-    // DEV: Log renderer info every 60 frames when ?perf=render-info
-    if (hasPerfFlag('render-info')) {
-      frameCount.current++;
-      if (frameCount.current % 60 === 0) {
-        const info = state.gl.info;
-        const db = state.gl.domElement;
-        console.log(
-          `[PERF] frame=${frameCount.current} calls=${info.render.calls} tris=${info.render.triangles} ` +
-          `drawBuf=${db.width}x${db.height} dpr=${state.gl.getPixelRatio()}`
-        );
-      }
-    }
   }, 1);
 
   return null;
@@ -51,6 +36,9 @@ function GpuWarmup() {
   const warmedUp = useRef(false);
 
   useEffect(() => {
+    registerPipelineRenderer(gl, scene, camera);
+    const teardownPipeline = initScenePipeline();
+
     if (warmedUp.current) return;
     warmedUp.current = true;
 
@@ -160,6 +148,7 @@ function GpuWarmup() {
 
     return () => {
       isMounted = false;
+      teardownPipeline();
     };
   }, [gl, scene, camera]);
 
@@ -177,7 +166,7 @@ export function HeroScene() {
       <Canvas
         shadows={!isMobile}
         frameloop={formOpen ? 'never' : 'always'}
-        dpr={hasPerfFlag('half-dpr') ? [1, 1] : (isMobile ? [1, 1.5] : [1, 1.5])}
+        dpr={isMobile ? [1, 1.5] : [1, 1.5]}
         camera={{
           position: camera.position,
           fov: camera.fov,
@@ -185,7 +174,7 @@ export function HeroScene() {
           far: camera.far,
         }}
         gl={{
-          antialias: !hasPerfFlag('no-antialias'),
+          antialias: true,
           alpha: true,
           powerPreference: 'high-performance',
           stencil: false,
@@ -194,15 +183,15 @@ export function HeroScene() {
           gl.setClearColor(0x000000, 0);
         }}
       >
-        {!hasPerfFlag('no-fog') && <fog attach="fog" args={['#020202', 8, 26]} />}
+        <fog attach="fog" args={['#020202', 8, 26]} />
 
         <HeroCamera />
-        {!hasPerfFlag('no-lighting') && <HeroLighting />}
+        <HeroLighting />
         <Suspense fallback={null}>
           <HeroObjects />
-          {!hasPerfFlag('no-warmup') && <GpuWarmup />}
+          <GpuWarmup />
         </Suspense>
-        {!hasPerfFlag('no-atmosphere') && <HeroAtmosphere />}
+        <HeroAtmosphere />
         <RenderController />
       </Canvas>
     </div>

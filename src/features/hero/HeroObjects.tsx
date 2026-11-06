@@ -5,7 +5,6 @@ import { MathUtils } from 'three';
 
 import { useExperienceStore } from '../../store/useExperienceStore';
 import { useDeviceClass } from '../../hooks/useDeviceClass';
-import { hasPerfFlag } from '../../utils/perfFlags';
 
 import { HeroDice } from './HeroDice';
 import { HeroEnvironment } from './HeroEnvironment';
@@ -380,7 +379,7 @@ export function HeroObjects() {
           ENVIRONMENT
           ====================================================== */}
 
-      {!hasPerfFlag('no-environment') && <HeroEnvironment />}
+      <HeroEnvironment />
 
       {/* ======================================================
           CONSTANT ATMOSPHERE
@@ -390,17 +389,15 @@ export function HeroObjects() {
           Particles stay alive throughout the transition.
           */}
 
-      {!hasPerfFlag('no-particles') && <HeroParticles />}
+      <HeroParticles />
 
       {/* ======================================================
           EXISTING HERO LOGO
           ====================================================== */}
 
-      {!hasPerfFlag('no-logo') && (
-        <Suspense fallback={null}>
-          <HeroLogo />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        <HeroLogo />
+      </Suspense>
 
       {/* ======================================================
           EXISTING DICE
@@ -410,7 +407,7 @@ export function HeroObjects() {
           Only the visual fade is applied here.
           */}
 
-      {!hasPerfFlag('no-dice') && <DiceFadeWrapper />}
+      <DiceFadeWrapper />
 
       {/* ======================================================
           CONSTANT CASH RAIN
@@ -420,11 +417,9 @@ export function HeroObjects() {
           Cash continues falling throughout the transition.
           */}
 
-      {!hasPerfFlag('no-money') && (
-        <Suspense fallback={null}>
-          <MoneyTransition />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        <MoneyTransition />
+      </Suspense>
 
       {/* ======================================================
           OFF-SCREEN / DEFERRED SCENES
@@ -434,17 +429,13 @@ export function HeroObjects() {
           procedural textures immediately on page load, we use SceneMountManager
           to conditionally mount them ONLY when the user approaches that scene.
           */}
-      {!hasPerfFlag('no-cards') && (
-        <SceneMountManager targetIndices={[0, 1]}>
-          <HeroCards />
-        </SceneMountManager>
-      )}
+      <SceneMountManager targetIndices={[0, 1]}>
+        <HeroCards />
+      </SceneMountManager>
 
-      {!hasPerfFlag('no-prize') && (
-        <SceneMountManager targetIndices={[1]}>
-          <PrizeReveal />
-        </SceneMountManager>
-      )}
+      <SceneMountManager targetIndices={[1]}>
+        <PrizeReveal />
+      </SceneMountManager>
 
       <Suspense fallback={null}>
         <SceneMountManager targetIndices={[2]}>
