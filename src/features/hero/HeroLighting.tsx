@@ -405,10 +405,22 @@ export function HeroLighting() {
       >
         <PrizeLights />
       </group>
-      <group ref={discoLightsRef}>
+      <group
+        ref={discoLightsRef}
+        visible={
+          useExperienceStore.getState().activeSceneIndex === 2 ||
+          (useExperienceStore.getState().activeSceneIndex === 1 &&
+            (useExperienceStore.getState().sceneProgresses[1] ?? 0) > 0.70) ||
+          (useExperienceStore.getState().activeSceneIndex === 3 &&
+            (useExperienceStore.getState().sceneProgresses[3] ?? 0) < 0.20)
+        }
+      >
         <DiscoLights />
       </group>
-      <group ref={daresLightsRef}>
+      <group
+        ref={daresLightsRef}
+        visible={useExperienceStore.getState().activeSceneIndex >= 3}
+      >
         <DaresLights />
       </group>
     </>
