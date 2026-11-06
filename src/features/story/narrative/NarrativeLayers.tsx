@@ -141,7 +141,7 @@ export function NarrativeLayers() {
         zIndex: 20,
       }}
     >
-      {activeSceneIndex === 0 && <Scene01Hero />}
+      {activeSceneIndex <= 1 && <Scene01Hero />}
       <Suspense fallback={null}>
         {activeSceneIndex >= 0 && activeSceneIndex <= 2 && <Scene02Prize />}
         {activeSceneIndex >= 1 && activeSceneIndex <= 3 && <Scene03Manifesto />}
