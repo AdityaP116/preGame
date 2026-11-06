@@ -29,6 +29,17 @@ export function Scene01Hero() {
   });
 
   useEffect(() => {
+    // Lightweight fallback: if 3D Canvas takes longer than 1.5s or WebGL fails to compile,
+    // dismiss overlay so essential DOM visuals and controls are ready to interact with.
+    const fallbackTimer = setTimeout(() => {
+      if (typeof window !== 'undefined') {
+        (window as any).__PREGAME_DISMISS_LOADER?.();
+      }
+    }, 1500);
+    return () => clearTimeout(fallbackTimer);
+  }, []);
+
+  useEffect(() => {
     return useExperienceStore.subscribe((state) => {
       const scrollProgress = state.scrollProgress;
       const isScene01 = state.activeSceneIndex === 0;

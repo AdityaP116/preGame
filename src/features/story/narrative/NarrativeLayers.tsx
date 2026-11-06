@@ -61,7 +61,7 @@ export function NarrativeLayers() {
       }
     };
 
-    const schedulePrefetch = (sceneIndex: number) => {
+    const schedulePrefetch = (sceneIndex: number, delay = 800) => {
       if (idleId !== null && 'cancelIdleCallback' in window) {
         (window as any).cancelIdleCallback(idleId);
         idleId = null;
@@ -71,20 +71,35 @@ export function NarrativeLayers() {
         timerId = null;
       }
 
+      const runPrefetch = (deadline?: any) => {
+        // Yield to user interactions if scrolling or thread is busy
+        const currentVelocity = useExperienceStore.getState().scrollVelocity;
+        if (
+          currentVelocity > 0.02 ||
+          (deadline && typeof deadline.timeRemaining === 'function' && deadline.timeRemaining() < 4 && !deadline.didTimeout)
+        ) {
+          schedulePrefetch(sceneIndex, 500);
+          return;
+        }
+        prefetchForScene(sceneIndex);
+      };
+
       if (typeof window !== 'undefined') {
         if ('requestIdleCallback' in window) {
           idleId = (window as any).requestIdleCallback(
-            () => prefetchForScene(sceneIndex),
-            { timeout: 2000 }
+            (deadline: any) => runPrefetch(deadline),
+            { timeout: 2500 }
           );
         } else {
-          timerId = setTimeout(() => prefetchForScene(sceneIndex), 800);
+          timerId = setTimeout(() => runPrefetch(), delay);
         }
       }
     };
 
-    // Initial check for current scene
-    schedulePrefetch(useExperienceStore.getState().activeSceneIndex);
+    // Stagger initial check so Scene 01 startup and overlay clearance take absolute priority
+    timerId = setTimeout(() => {
+      schedulePrefetch(useExperienceStore.getState().activeSceneIndex, 600);
+    }, 1200);
 
     // Subscribe to scene transitions to preload the subsequent scene
     let lastScene = useExperienceStore.getState().activeSceneIndex;

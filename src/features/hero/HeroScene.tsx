@@ -49,6 +49,19 @@ function MobileFrameRateController({ isMobile }: { isMobile: boolean }) {
   return null;
 }
 
+function Scene01ReadySignaler() {
+  const signaled = useRef(false);
+  useFrame(() => {
+    if (!signaled.current) {
+      signaled.current = true;
+      if (typeof window !== 'undefined') {
+        (window as any).__PREGAME_DISMISS_LOADER?.();
+      }
+    }
+  });
+  return null;
+}
+
 export function HeroScene() {
   const deviceClass = useDeviceClass();
   const camera = HERO_SCENE_CONFIG.camera[deviceClass];
@@ -86,6 +99,7 @@ export function HeroScene() {
         </Suspense>
         <HeroAtmosphere />
         <MobileFrameRateController isMobile={isMobile} />
+        <Scene01ReadySignaler />
       </Canvas>
     </div>
   );

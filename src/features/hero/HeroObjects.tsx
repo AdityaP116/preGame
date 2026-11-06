@@ -308,7 +308,7 @@ export function HeroObjects() {
       }
     };
 
-    const schedulePrefetch = (sceneIdx: number) => {
+    const schedulePrefetch = (sceneIdx: number, delay = 400) => {
       if (idleId !== null && 'cancelIdleCallback' in window) {
         (window as any).cancelIdleCallback(idleId);
         idleId = null;
@@ -318,19 +318,35 @@ export function HeroObjects() {
         timerId = null;
       }
 
+      const runPrefetch = (deadline?: any) => {
+        // Yield to user interactions if scrolling or thread is busy
+        const currentVelocity = useExperienceStore.getState().scrollVelocity;
+        if (
+          currentVelocity > 0.02 ||
+          (deadline && typeof deadline.timeRemaining === 'function' && deadline.timeRemaining() < 4 && !deadline.didTimeout)
+        ) {
+          schedulePrefetch(sceneIdx, 500);
+          return;
+        }
+        prefetchStage(sceneIdx);
+      };
+
       if (typeof window !== 'undefined') {
         if ('requestIdleCallback' in window) {
           idleId = (window as any).requestIdleCallback(
-            () => prefetchStage(sceneIdx),
-            { timeout: 1500 }
+            (deadline: any) => runPrefetch(deadline),
+            { timeout: 2000 }
           );
         } else {
-          timerId = setTimeout(() => prefetchStage(sceneIdx), 400);
+          timerId = setTimeout(() => runPrefetch(), delay);
         }
       }
     };
 
-    schedulePrefetch(useExperienceStore.getState().activeSceneIndex);
+    // Stagger initial prefetch so Scene 01's first usable frame renders with zero contention
+    timerId = setTimeout(() => {
+      schedulePrefetch(useExperienceStore.getState().activeSceneIndex, 400);
+    }, 1400);
 
     let lastScene = useExperienceStore.getState().activeSceneIndex;
     const unsub = useExperienceStore.subscribe((state) => {
