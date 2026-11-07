@@ -117,22 +117,8 @@ export async function warmScene(sceneIndex: number): Promise<void> {
       }
     }
 
-    // 3. Cooperative texture initialization & async shader compilation
-    const { gl, scene, camera } = pipeline;
-    if (gl && scene && camera) {
-      // Pause if user is actively scrolling
-      while (Math.abs(useExperienceStore.getState().scrollVelocity) > 0.05) {
-        await new Promise((r) => setTimeout(r, 60));
-      }
-
-      if (typeof gl.compileAsync === 'function') {
-        await gl.compileAsync(scene, camera);
-      } else if (typeof gl.compile === 'function') {
-        gl.compile(scene, camera);
-      }
-
-      await yieldMicroSlot();
-    }
+    // 3. Yield to main thread
+    await yieldMicroSlot();
 
     pipeline.warmedScenes.add(sceneIndex);
   } catch (err) {
@@ -150,8 +136,17 @@ export function initScenePipeline(): () => void {
   initialized = true;
 
   const handleInitialReady = () => {
-    // Scene 0 has finished its warm-up; now pre-warm Scene 1
-    warmScene(1);
+    // Stagger Scene 1 asset pre-warming during post-startup idle time
+    // so Scene 01 cold-load and first input have zero contention.
+    if (typeof window !== 'undefined') {
+      if ('requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(() => {
+          warmScene(1);
+        }, { timeout: 6000 });
+      } else {
+        setTimeout(() => warmScene(1), 5000);
+      }
+    }
   };
 
   if (typeof window !== 'undefined') {

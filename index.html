@@ -26,7 +26,15 @@
         window.addEventListener('pointerdown', loadGtag, { passive: true, once: true });
         window.addEventListener('scroll', loadGtag, { passive: true, once: true });
         window.addEventListener('keydown', loadGtag, { passive: true, once: true });
-        setTimeout(loadGtag, 4000);
+        if ('requestIdleCallback' in window) {
+          window.addEventListener('load', function() {
+            requestIdleCallback(function() {
+              setTimeout(loadGtag, 2000);
+            }, { timeout: 8000 });
+          }, { once: true });
+        } else {
+          setTimeout(loadGtag, 6000);
+        }
       })();
     </script>
 

@@ -1,4 +1,4 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { lazy, Suspense, useRef, useEffect, useState } from 'react';
 import type { Group } from 'three';
 import { MathUtils } from 'three';
@@ -13,7 +13,7 @@ import { HeroLogo } from './HeroLogo';
 import { HeroParticles } from './HeroParticles';
 
 import { MoneyTransition } from '../prize/MoneyTransition';
-import { PrizeReveal, preloadPrizeAssets } from '../prize/PrizeReveal';
+import { PrizeReveal } from '../prize/PrizeReveal';
 
 const DiscoBall = lazy(() => import('../story/3d/DiscoBall').then((m) => ({ default: m.DiscoBall })));
 const ChampagneBottle = lazy(() => import('../story/3d/ChampagneBottle').then((m) => ({ default: m.ChampagneBottle })));
@@ -39,9 +39,15 @@ function SceneMountManager({
     const idx = state.activeSceneIndex;
     for (let i = 0; i < targetIndices.length; i++) {
       const target = targetIndices[i];
-      if (idx === target) return true;
-      if (idx === target - 1 && (state.sceneProgresses[idx] ?? 0) > 0.4) return true;
-      if (idx === target + 1 && (state.sceneProgresses[idx] ?? 0) < 0.6) return true;
+      if (target === 0) {
+        // Scene 01 HeroCards enter at scrollProgress 0.05 / 0.26. Defer frame 0 cold load
+        // so textures/geometries don't block first view/input unless user has already scrolled.
+        if (state.scrollProgress >= 0.02 || state.storyProgress >= 0.01 || idx > 0) return true;
+      } else {
+        if (idx === target) return true;
+        if (idx === target - 1 && (state.sceneProgresses[idx] ?? 0) > 0.4) return true;
+        if (idx === target + 1 && (state.sceneProgresses[idx] ?? 0) < 0.6) return true;
+      }
     }
     return false;
   });
@@ -54,11 +60,11 @@ function SceneMountManager({
 
     const minTarget = Math.min(...targetIndices);
 
-    // Only warm up Scene 01 objects during extended idle if not yet mounted.
-    // Scenes 02+ (minTarget >= 1) mount responsively when user approaches their respective scenes (target - 1 at > 40% progress).
+    // Warm up Scene 01 objects (HeroCards) during post-startup idle time.
+    // Scenes 02+ mount responsively when approaching their respective scenes.
     if (minTarget === 0) {
       const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
-      const delay = isDesktop ? 2200 : 3500;
+      const delay = isDesktop ? 4500 : 5500;
 
       idleTimer = setTimeout(() => {
         if ('requestIdleCallback' in window) {
@@ -66,7 +72,7 @@ function SceneMountManager({
             () => {
               setHasMounted(true);
             },
-            { timeout: 2000 }
+            { timeout: 4000 }
           );
         } else {
           setHasMounted(true);
@@ -80,19 +86,26 @@ function SceneMountManager({
       let shouldMount = false;
       for (let i = 0; i < targetIndices.length; i++) {
         const target = targetIndices[i];
-        if (idx === target) {
-          shouldMount = true;
-          break;
-        }
-        // Preload next scene if current scene is > 40% finished
-        if (idx === target - 1 && (state.sceneProgresses[idx] ?? 0) > 0.4) {
-          shouldMount = true;
-          break;
-        }
-        // Preload previous scene if current scene is < 60% started
-        if (idx === target + 1 && (state.sceneProgresses[idx] ?? 0) < 0.6) {
-          shouldMount = true;
-          break;
+        if (target === 0) {
+          if (state.scrollProgress >= 0.02 || state.storyProgress >= 0.01 || idx > 0) {
+            shouldMount = true;
+            break;
+          }
+        } else {
+          if (idx === target) {
+            shouldMount = true;
+            break;
+          }
+          // Preload next scene if current scene is > 40% finished
+          if (idx === target - 1 && (state.sceneProgresses[idx] ?? 0) > 0.4) {
+            shouldMount = true;
+            break;
+          }
+          // Preload previous scene if current scene is < 60% started
+          if (idx === target + 1 && (state.sceneProgresses[idx] ?? 0) < 0.6) {
+            shouldMount = true;
+            break;
+          }
         }
       }
       
@@ -271,108 +284,6 @@ function DiceFadeWrapper() {
  */
 
 export function HeroObjects() {
-  const { gl } = useThree();
-  const deviceClass = useDeviceClass();
-  const isMobile = deviceClass === 'mobile';
-
-  // Targeted one-step-ahead 3D asset preloader
-  useEffect(() => {
-    let idleId: number | null = null;
-    let timerId: ReturnType<typeof setTimeout> | null = null;
-    const preloaded = new Set<string>();
-
-    const prefetchStage = (sceneIdx: number) => {
-      // Scene 00 (Hero initial) -> Preload Prize Reveal textures
-      if (sceneIdx === 0 && !preloaded.has('prize')) {
-        preloaded.add('prize');
-        preloadPrizeAssets(isMobile);
-      }
-      // Scene 01 (Prize) -> Preload DiscoBall
-      else if (sceneIdx === 1 && !preloaded.has('disco')) {
-        preloaded.add('disco');
-        import('../story/3d/DiscoBall').then((m) => {
-          m.preloadDiscoBallAssets?.(isMobile);
-        });
-      }
-      // Scene 02 (Manifesto) -> Preload ChampagneBottle textures and geometries
-      else if (sceneIdx === 2 && !preloaded.has('champagne')) {
-        preloaded.add('champagne');
-        import('../story/3d/ChampagneBottle').then((m) => {
-          m.preloadChampagneBottleAssets?.(isMobile, gl);
-        });
-      }
-      // Scene 04 (Dares) -> Preload Scene06Stage3D
-      else if (sceneIdx === 4 && !preloaded.has('scene06')) {
-        preloaded.add('scene06');
-        import('../story/3d/Scene06Stage3D');
-      }
-    };
-
-    const schedulePrefetch = (sceneIdx: number, delay = 400) => {
-      if (idleId !== null && 'cancelIdleCallback' in window) {
-        (window as any).cancelIdleCallback(idleId);
-        idleId = null;
-      }
-      if (timerId !== null) {
-        clearTimeout(timerId);
-        timerId = null;
-      }
-
-      const runPrefetch = (deadline?: any) => {
-        // Yield to user interactions if scrolling or thread is busy
-        const currentVelocity = useExperienceStore.getState().scrollVelocity;
-        if (
-          currentVelocity > 0.02 ||
-          (deadline && typeof deadline.timeRemaining === 'function' && deadline.timeRemaining() < 4 && !deadline.didTimeout)
-        ) {
-          schedulePrefetch(sceneIdx, 500);
-          return;
-        }
-        prefetchStage(sceneIdx);
-      };
-
-      if (typeof window !== 'undefined') {
-        if ('requestIdleCallback' in window) {
-          idleId = (window as any).requestIdleCallback(
-            (deadline: any) => runPrefetch(deadline),
-            { timeout: 2000 }
-          );
-        } else {
-          timerId = setTimeout(() => runPrefetch(), delay);
-        }
-      }
-    };
-
-    // Stagger initial prefetch so Scene 01's first usable frame renders with zero contention
-    timerId = setTimeout(() => {
-      if (typeof window !== 'undefined' && (window as any).__PREGAME_SCENE_READY) {
-        schedulePrefetch(useExperienceStore.getState().activeSceneIndex, 400);
-      }
-    }, 4500);
-
-    let lastScene = useExperienceStore.getState().activeSceneIndex;
-    let hasTriggeredScrollPrefetch = false;
-    const unsub = useExperienceStore.subscribe((state) => {
-      if (state.activeSceneIndex !== lastScene) {
-        lastScene = state.activeSceneIndex;
-        schedulePrefetch(lastScene);
-      } else if (!hasTriggeredScrollPrefetch && (state.scrollProgress > 0.05 || state.storyProgress > 0.05)) {
-        hasTriggeredScrollPrefetch = true;
-        schedulePrefetch(state.activeSceneIndex, 200);
-      }
-    });
-
-    return () => {
-      if (idleId !== null && 'cancelIdleCallback' in window) {
-        (window as any).cancelIdleCallback(idleId);
-      }
-      if (timerId !== null) {
-        clearTimeout(timerId);
-      }
-      unsub();
-    };
-  }, [gl, isMobile]);
-
   return (
     <group>
       {/* ======================================================

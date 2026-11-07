@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Scene01Hero } from './Scene01Hero';
 import { useExperienceStore } from '../../../store/useExperienceStore';
 import { useDeviceClass } from '../../../hooks/useDeviceClass';
@@ -39,6 +39,32 @@ const Scene06Apply = lazy(() =>
 export function NarrativeLayers() {
   const activeSceneIndex = useExperienceStore((state) => state.activeSceneIndex);
   const isMobile = useDeviceClass() === 'mobile';
+
+  // Defer Scene02 mounting during initial frame 0 cold load (Scene 02 only reveals at scrollProgress 0.38)
+  const [mountScene02, setMountScene02] = useState(() => {
+    const s = useExperienceStore.getState();
+    return s.activeSceneIndex >= 1 || s.scrollProgress >= 0.20;
+  });
+
+  useEffect(() => {
+    if (mountScene02) return;
+    const unsub = useExperienceStore.subscribe((state) => {
+      if (state.activeSceneIndex >= 1 || state.scrollProgress >= 0.20) {
+        setMountScene02(true);
+      }
+    });
+    const idleId = typeof window !== 'undefined' && 'requestIdleCallback' in window
+      ? (window as any).requestIdleCallback(() => setMountScene02(true), { timeout: 5500 })
+      : setTimeout(() => setMountScene02(true), 5000);
+    return () => {
+      unsub();
+      if (typeof window !== 'undefined' && 'cancelIdleCallback' in window && typeof idleId === 'number') {
+        (window as any).cancelIdleCallback(idleId);
+      } else {
+        clearTimeout(idleId as any);
+      }
+    };
+  }, [mountScene02]);
 
   // Targeted one-step-ahead cancellable prefetch of off-screen narrative scenes
   useEffect(() => {
@@ -104,7 +130,7 @@ export function NarrativeLayers() {
     // Stagger initial check so Scene 01 startup and overlay clearance take absolute priority
     timerId = setTimeout(() => {
       schedulePrefetch(useExperienceStore.getState().activeSceneIndex, 600);
-    }, 3500);
+    }, 5500);
 
     // Subscribe to scene transitions and scroll initiation to preload the subsequent scene
     let lastScene = useExperienceStore.getState().activeSceneIndex;
@@ -143,7 +169,7 @@ export function NarrativeLayers() {
     >
       {activeSceneIndex <= 1 && <Scene01Hero />}
       <Suspense fallback={null}>
-        {activeSceneIndex >= 0 && activeSceneIndex <= 2 && <Scene02Prize />}
+        {mountScene02 && activeSceneIndex <= 2 && <Scene02Prize />}
         {activeSceneIndex >= 1 && activeSceneIndex <= 3 && <Scene03Manifesto />}
         {activeSceneIndex >= 2 && activeSceneIndex <= 4 && <Scene04HowItWorks />}
         {activeSceneIndex >= 3 && activeSceneIndex <= 5 && (
