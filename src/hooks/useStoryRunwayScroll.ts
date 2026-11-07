@@ -268,6 +268,7 @@ export function useStoryRunwayScroll(
       let isScene03CardTouch = false;
       let isInteractiveTouch = false;
       let isCTATouch = false;
+      let isSwipeBusy = false;
 
       const step = () => {
         const diff = targetProgress - mobileCurrentProgress;
@@ -305,6 +306,15 @@ export function useStoryRunwayScroll(
         const targetEl = target instanceof Element ? target : (target as Node | null)?.parentElement;
         isCTATouch = Boolean(targetEl?.closest('.dares-list-trigger'));
         isInteractiveTouch = isInteractiveTarget(target);
+
+        // Prevent duplicate advances while Scene 01 <-> Scene 02 <-> Scene 03 transition is settling
+        const isSettling = mobileRafId !== null && Math.abs(targetProgress - mobileCurrentProgress) > 0.002;
+        if (isSettling && mobileSceneIndex <= 2) {
+          isSwipeBusy = true;
+          return;
+        }
+        isSwipeBusy = false;
+
         mobileTouchStartY = e.touches[0].clientY;
         mobileTouchStartX = e.touches[0].clientX;
         lastTouchY = e.touches[0].clientY;
@@ -320,7 +330,7 @@ export function useStoryRunwayScroll(
       };
 
       const handleTouchMove = (e: TouchEvent) => {
-        if (isTargetingModal) return;
+        if (isTargetingModal || isSwipeBusy) return;
 
         const target = e.target as HTMLElement | null;
         if (
@@ -442,16 +452,28 @@ export function useStoryRunwayScroll(
 
         let delta = -dy * 0.0012;
 
-        // Normalize Scene 03 <-> Scene 04 swipe sensitivity in both directions
-        // The progress gap between Scene 04 (index 3) and Scene 03 (index 2) is ~0.194,
-        // compared to normal card steps of ~0.050. Scaling delta ensures
-        // a natural, smooth physical drag response without requiring excessive finger travel.
+        // Normalize swipe drag sensitivity for Scene 01 <-> Scene 02 and Scene 02 <-> Scene 03:
+        // The progress span for Scene 01 -> 02 is ~0.125 and Scene 02 -> 03 is ~0.091,
+        // compared to normal card steps of ~0.050. Scaling delta ensures a responsive,
+        // physical drag response on mobile without dead zones.
+        const normalSpan = MOBILE_TARGETS[4] - MOBILE_TARGETS[3];
         if (
+          (swipeStartSceneIndex === 0 && delta > 0) ||
+          (swipeStartSceneIndex === 1 && delta < 0)
+        ) {
+          const span01To02 = MOBILE_TARGETS[1] - MOBILE_TARGETS[0];
+          delta *= (span01To02 / normalSpan);
+        } else if (
+          (swipeStartSceneIndex === 1 && delta > 0) ||
+          (swipeStartSceneIndex === 2 && delta < 0 && targetProgress <= MOBILE_TARGETS[2])
+        ) {
+          const span02To03 = MOBILE_TARGETS[2] - MOBILE_TARGETS[1];
+          delta *= (span02To03 / normalSpan);
+        } else if (
           (swipeStartSceneIndex === 3 && (delta < 0 || targetProgress <= MOBILE_TARGETS[3])) ||
           (swipeStartSceneIndex === 2 && (delta > 0 || targetProgress >= MOBILE_TARGETS[2]))
         ) {
           const span04To03 = MOBILE_TARGETS[3] - MOBILE_TARGETS[2];
-          const normalSpan = MOBILE_TARGETS[4] - MOBILE_TARGETS[3];
           delta *= (span04To03 / normalSpan);
         }
         
@@ -480,12 +502,17 @@ export function useStoryRunwayScroll(
         }
         
         if (closestIndex !== mobileSceneIndex) {
-          mobileSceneIndex = closestIndex;
-          const targetStep = mobileSceneIndex >= 3 && mobileSceneIndex <= 6
-            ? mobileSceneIndex - 3
-            : mobileSceneIndex < 3 ? 0 : 3;
-          if (useExperienceStore.getState().scene04MobileStep !== targetStep) {
-            useExperienceStore.getState().setScene04MobileStep(targetStep);
+          const clampedIndex = swipeStartSceneIndex <= 1
+            ? Math.max(0, Math.min(swipeStartSceneIndex + 1, closestIndex))
+            : closestIndex;
+          if (clampedIndex !== mobileSceneIndex) {
+            mobileSceneIndex = clampedIndex;
+            const targetStep = mobileSceneIndex >= 3 && mobileSceneIndex <= 6
+              ? mobileSceneIndex - 3
+              : mobileSceneIndex < 3 ? 0 : 3;
+            if (useExperienceStore.getState().scene04MobileStep !== targetStep) {
+              useExperienceStore.getState().setScene04MobileStep(targetStep);
+            }
           }
         }
       };
@@ -498,6 +525,11 @@ export function useStoryRunwayScroll(
 
          if (isCTATouch) {
            isCTATouch = false;
+           return;
+         }
+
+         if (isSwipeBusy) {
+           isSwipeBusy = false;
            return;
          }
 
@@ -515,11 +547,28 @@ export function useStoryRunwayScroll(
 
          let closestIndex = swipeStartSceneIndex;
 
-         // For Scene 03 <-> Scene 04 and Scene 04 <-> Scene 05 swipe handoffs:
-         // If a deliberate swipe occurred across scene boundaries, commit reliably
-         // so gentle/short swipes complete without snapping back or leaving the transition partially completed.
          const totalDy = lastTouchY - mobileTouchStartY;
-         if (swipeStartSceneIndex === 3 && (totalDy > 18 || targetProgress < MOBILE_TARGETS[3] - 0.025)) {
+         if (swipeStartSceneIndex === 0) {
+           // Scene 01 -> Scene 02: A deliberate swipe up (even short / light: totalDy <= -16) advances exactly to Scene 02.
+           // Taps (|totalDy| < 16) or downward gestures stay on Scene 01. Never skip scenes.
+           if (totalDy < -16 || targetProgress > MOBILE_TARGETS[0] + 0.020) {
+             closestIndex = 1;
+           } else {
+             closestIndex = 0;
+           }
+         } else if (swipeStartSceneIndex === 1) {
+           // Scene 02 transitions:
+           // - Deliberate swipe down (even short / light: totalDy >= 16) returns exactly to Scene 01.
+           // - Deliberate swipe up (even short / light: totalDy <= -16) advances exactly to Scene 03.
+           // - Taps stay on Scene 02. Single long swipe advances only 1 step, never skips scenes.
+           if (totalDy > 16 || targetProgress < MOBILE_TARGETS[1] - 0.020) {
+             closestIndex = 0;
+           } else if (totalDy < -16 || targetProgress > MOBILE_TARGETS[1] + 0.020) {
+             closestIndex = 2;
+           } else {
+             closestIndex = 1;
+           }
+         } else if (swipeStartSceneIndex === 3 && (totalDy > 18 || targetProgress < MOBILE_TARGETS[3] - 0.025)) {
            closestIndex = 2;
          } else if (swipeStartSceneIndex === 2 && (totalDy < -18 || targetProgress > MOBILE_TARGETS[2] + 0.025)) {
            closestIndex = 3;
