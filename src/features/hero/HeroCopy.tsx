@@ -6,6 +6,51 @@ export function HeroCopy() {
   const deviceClass = useDeviceClass();
   const isMobile = deviceClass === 'mobile';
   const containerRef = useRef<HTMLDivElement>(null);
+  const titleImageRef = useRef<HTMLImageElement>(null);
+
+  // Reveal the already-renderable hero copy as soon as its LCP image is decoded.
+  // Waiting for the first WebGL frame made text and CTA wait on GPU startup.
+  useEffect(() => {
+    const image = titleImageRef.current;
+    if (!image) return;
+
+    let cancelled = false;
+    const reveal = () => {
+      const dismissWhenPainted = () => {
+        if (!cancelled) {
+          (window as any).__PREGAME_HERO_COPY_READY = true;
+          window.dispatchEvent(new Event('pregame:hero-copy-ready'));
+          (window as any).__PREGAME_DISMISS_LOADER?.();
+        }
+      };
+
+      if ('requestAnimationFrame' in window) {
+        window.requestAnimationFrame(dismissWhenPainted);
+      } else {
+        dismissWhenPainted();
+      }
+    };
+    const decodeAndReveal = () => {
+      if (typeof image.decode === 'function') {
+        void image.decode().catch(() => undefined).then(reveal);
+      } else {
+        reveal();
+      }
+    };
+
+    if (image.complete) {
+      decodeAndReveal();
+    } else {
+      image.addEventListener('load', decodeAndReveal, { once: true });
+      image.addEventListener('error', reveal, { once: true });
+    }
+
+    return () => {
+      cancelled = true;
+      image.removeEventListener('load', decodeAndReveal);
+      image.removeEventListener('error', reveal);
+    };
+  }, []);
 
   const initialScrollProgress = useExperienceStore.getState().scrollProgress;
   const initialActiveScene = useExperienceStore.getState().activeSceneIndex;
@@ -76,11 +121,14 @@ export function HeroCopy() {
         src={
           isMobile
             ? '/assets/brand/pregame-hero-title-mobile.webp'
-            : '/assets/brand/pregame-hero-title.png'
+            : '/assets/brand/pregame-hero-title.webp'
         }
+        ref={titleImageRef}
+        width={isMobile ? 720 : 2079}
+        height={isMobile ? 262 : 756}
         alt="INDIA'S BIGGEST PARTY COMPETITION"
         draggable={false}
-        decoding="sync"
+        decoding="async"
         fetchPriority="high"
         style={{
           display: 'block',

@@ -1,4 +1,4 @@
-import { useRef, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useRef, useEffect, useCallback, useState, lazy, Suspense } from 'react';
 import { useStoryRunwayScroll } from '../../hooks/useStoryRunwayScroll';
 import { Navigation } from '../../components/layout/Navigation';
 import { NarrativeLayers } from './narrative/NarrativeLayers';
@@ -21,7 +21,18 @@ const DaresListOverlay = lazy(() => import('../dares/DaresListOverlay').then(m =
 
 export function StoryRunway() {
   const runwayRef = useRef<HTMLElement>(null);
+  const [heroCopyReady, setHeroCopyReady] = useState(
+    () => typeof window !== 'undefined' && Boolean((window as any).__PREGAME_HERO_COPY_READY),
+  );
   useStoryRunwayScroll(runwayRef);
+
+  useEffect(() => {
+    if (heroCopyReady) return;
+
+    const handleHeroCopyReady = () => setHeroCopyReady(true);
+    window.addEventListener('pregame:hero-copy-ready', handleHeroCopyReady, { once: true });
+    return () => window.removeEventListener('pregame:hero-copy-ready', handleHeroCopyReady);
+  }, [heroCopyReady]);
 
   const activeModal = useUIStore((state) => state.activeModal);
   const setActiveModal = useUIStore((state) => state.setActiveModal);
@@ -139,7 +150,7 @@ export function StoryRunway() {
       >
         <Scene04AuroraBackground />
         <Suspense fallback={null}>
-          <HeroScene />
+          {heroCopyReady && <HeroScene />}
         </Suspense>
         <Navigation />
         <NarrativeLayers />

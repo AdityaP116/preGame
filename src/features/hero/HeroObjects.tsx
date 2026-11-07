@@ -55,30 +55,9 @@ function SceneMountManager({
   useEffect(() => {
     if (hasMounted) return;
 
-    let idleTimer: ReturnType<typeof setTimeout> | null = null;
-    let idleCallbackId: number | null = null;
-
-    const minTarget = Math.min(...targetIndices);
-
-    // Warm up Scene 01 objects (HeroCards) during post-startup idle time.
-    // Scenes 02+ mount responsively when approaching their respective scenes.
-    if (minTarget === 0) {
-      const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
-      const delay = isDesktop ? 4500 : 5500;
-
-      idleTimer = setTimeout(() => {
-        if ('requestIdleCallback' in window) {
-          idleCallbackId = (window as any).requestIdleCallback(
-            () => {
-              setHasMounted(true);
-            },
-            { timeout: 4000 }
-          );
-        } else {
-          setHasMounted(true);
-        }
-      }, delay);
-    }
+    // Keep the two hero cards dormant until the scroll transition approaches.
+    // Mounting them on a timer made their textures and geometry compete with
+    // first input even when the visitor remained on the opening scene.
 
     const unsubscribe = useExperienceStore.subscribe((state) => {
       const idx = state.activeSceneIndex;
@@ -115,10 +94,6 @@ function SceneMountManager({
     });
 
     return () => {
-      if (idleTimer) clearTimeout(idleTimer);
-      if (idleCallbackId !== null && 'cancelIdleCallback' in window) {
-        (window as any).cancelIdleCallback(idleCallbackId);
-      }
       unsubscribe();
     };
   }, [hasMounted, targetIndices]);

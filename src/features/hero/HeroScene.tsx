@@ -1,4 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { PerformanceMonitor } from '@react-three/drei';
 import { useRef, useEffect, Suspense } from 'react';
 
 import { HERO_SCENE_CONFIG } from '../../config/scene.config';
@@ -57,6 +58,32 @@ function GpuWarmup() {
   return null;
 }
 
+/**
+ * Preserve the full scene while lowering raster cost only on devices that
+ * cannot sustain a smooth frame rate. Geometry, lighting and animation stay
+ * unchanged; the original pixel ratio is retained on capable devices.
+ */
+function MobileAdaptiveResolution() {
+  const { gl, setDpr } = useThree();
+  const initialDpr = useRef(gl.getPixelRatio());
+  const hasReduced = useRef(false);
+
+  return (
+    <PerformanceMonitor
+      iterations={4}
+      ms={250}
+      threshold={0.6}
+      flipflops={0}
+      bounds={() => [45, 60]}
+      onDecline={() => {
+        if (hasReduced.current) return;
+        hasReduced.current = true;
+        setDpr(Math.max(0.5, initialDpr.current * 0.5));
+      }}
+    />
+  );
+}
+
 export function HeroScene() {
   const deviceClass = useDeviceClass();
   const camera = HERO_SCENE_CONFIG.camera[deviceClass];
@@ -87,6 +114,7 @@ export function HeroScene() {
       >
         <fog attach="fog" args={['#020202', 8, 26]} />
 
+        {isMobile && <MobileAdaptiveResolution />}
         <HeroCamera />
         <HeroLighting />
         <Suspense fallback={null}>

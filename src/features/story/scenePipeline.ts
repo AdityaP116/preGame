@@ -135,28 +135,6 @@ export function initScenePipeline(): () => void {
   if (initialized) return () => {};
   initialized = true;
 
-  const handleInitialReady = () => {
-    // Stagger Scene 1 asset pre-warming during post-startup idle time
-    // so Scene 01 cold-load and first input have zero contention.
-    if (typeof window !== 'undefined') {
-      if ('requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(() => {
-          warmScene(1);
-        }, { timeout: 6000 });
-      } else {
-        setTimeout(() => warmScene(1), 5000);
-      }
-    }
-  };
-
-  if (typeof window !== 'undefined') {
-    if ((window as any).__PREGAME_SCENE_READY) {
-      handleInitialReady();
-    } else {
-      window.addEventListener('pregame:scene-ready', handleInitialReady, { once: true });
-    }
-  }
-
   // Driven by transient store subscriptions (0 React re-renders)
   const unsubscribe = useExperienceStore.subscribe((state) => {
     const current = state.activeSceneIndex;
@@ -168,9 +146,6 @@ export function initScenePipeline(): () => void {
 
   return () => {
     unsubscribe();
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('pregame:scene-ready', handleInitialReady);
-    }
     initialized = false;
   };
 }
