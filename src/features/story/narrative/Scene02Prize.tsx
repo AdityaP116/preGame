@@ -34,14 +34,23 @@ export function Scene02Prize() {
       if (isMobile) {
         if (activeSceneIndex > 2) {
           currentOpacity = 0;
+          currentTranslateY = 0;
         } else {
+          // Entrance envelope: Hermite smooth curve as camera descends into Scene 02 vault (0.38 -> 0.70).
+          // Keeps Scene 02 HUD strictly hidden in Scene 01 so it never bleeds or overlaps Scene 01 content.
+          const enterProgress = Math.min(1, Math.max(0, (scrollProgress - 0.38) / 0.32));
+          const smoothEnter = enterProgress * enterProgress * (3 - 2 * enterProgress);
+
+          // Exit envelope: smooth handoff gliding up into Scene 03
           const sp = state.storyProgress;
           const mobileHandoff = Math.min(
             1,
             Math.max(0, (sp - MOBILE_TARGETS[1]) / (MOBILE_TARGETS[2] - MOBILE_TARGETS[1])),
           );
           const easeT = mobileHandoff * mobileHandoff * (3 - 2 * mobileHandoff);
-          currentOpacity = Math.min(1, Math.max(0, 1 - easeT));
+          const exitOpacity = Math.min(1, Math.max(0, 1 - easeT));
+
+          currentOpacity = Math.min(1, Math.max(0, smoothEnter * exitOpacity));
           currentTranslateY = -easeT * 100;
         }
       } else {
