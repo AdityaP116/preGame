@@ -75,7 +75,7 @@ export function HeroCopy() {
       <img
         src={
           isMobile
-            ? '/assets/brand/pregame-hero-title-mobile.png'
+            ? '/assets/brand/pregame-hero-title-mobile.webp'
             : '/assets/brand/pregame-hero-title.png'
         }
         alt="INDIA'S BIGGEST PARTY COMPETITION"
