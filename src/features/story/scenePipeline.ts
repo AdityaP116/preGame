@@ -135,6 +135,20 @@ export function initScenePipeline(): () => void {
   if (initialized) return () => {};
   initialized = true;
 
+  // Start warming the first reveal assets after the opening frame is rendered.
+  // This keeps them off the critical first paint while avoiding a cold fetch
+  // when the visitor scrolls into the prize/disco section.
+  const warmInitialReveal = () => {
+    void warmScene(1).then(() => warmScene(2));
+  };
+  if (typeof window !== 'undefined') {
+    if ((window as any).__PREGAME_SCENE_READY) {
+      warmInitialReveal();
+    } else {
+      window.addEventListener('pregame:scene-ready', warmInitialReveal, { once: true });
+    }
+  }
+
   // Driven by transient store subscriptions (0 React re-renders)
   const unsubscribe = useExperienceStore.subscribe((state) => {
     const current = state.activeSceneIndex;
@@ -146,6 +160,9 @@ export function initScenePipeline(): () => void {
 
   return () => {
     unsubscribe();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pregame:scene-ready', warmInitialReveal);
+    }
     initialized = false;
   };
 }

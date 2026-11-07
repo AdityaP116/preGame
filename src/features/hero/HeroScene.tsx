@@ -78,7 +78,9 @@ function MobileAdaptiveResolution() {
       onDecline={() => {
         if (hasReduced.current) return;
         hasReduced.current = true;
-        setDpr(Math.max(0.5, initialDpr.current * 0.5));
+        // Never drop below the native 1x pixel ratio: sub-1x renders blur the
+        // prize artwork and reflective props on high-density mobile screens.
+        setDpr(Math.max(1, initialDpr.current * 0.75));
       }}
     />
   );
