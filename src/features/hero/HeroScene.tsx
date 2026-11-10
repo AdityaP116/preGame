@@ -35,7 +35,6 @@ function RenderController() {
       if (typeof window !== 'undefined') {
         (window as any).__PREGAME_SCENE_READY = true;
         window.dispatchEvent(new Event('pregame:scene-ready'));
-        (window as any).__PREGAME_DISMISS_LOADER?.();
       }
     }
   }, 1);

@@ -77,8 +77,9 @@ const SCENE_MODULE_LOADERS: Record<number, () => Promise<any>> = {
 
 const SCENE_ASSET_URLS: Record<number, string[]> = {
   1: [
-    '/assets/brand/grand-prize-transparent.png',
-    '/assets/brand/grand-prize-transparent-mobile.png',
+    typeof window !== 'undefined' && window.innerWidth <= 768
+      ? '/assets/brand/grand-prize-transparent-mobile.png'
+      : '/assets/brand/grand-prize-transparent.png',
     '/assets/brand/grand-prize-text.png',
   ],
 };
@@ -135,11 +136,17 @@ export function initScenePipeline(): () => void {
   if (initialized) return () => {};
   initialized = true;
 
-  // Start warming the first reveal assets after the opening frame is rendered.
-  // This keeps them off the critical first paint while avoiding a cold fetch
-  // when the visitor scrolls into the prize/disco section.
+  // Warm the first reveal sequence while the startup loader is visible. The
+  // page still has a hard loader fallback so a slow/offline asset cannot trap
+  // the visitor indefinitely.
   const warmInitialReveal = () => {
-    void warmScene(1).then(() => warmScene(2));
+    const initialWarmup = warmScene(1)
+      .then(() => warmScene(2))
+      .then(() => warmScene(3));
+    (window as any).__PREGAME_INITIAL_WARMUP = initialWarmup;
+    void initialWarmup.finally(() => {
+      window.dispatchEvent(new Event('pregame:initial-warmup-ready'));
+    });
   };
   if (typeof window !== 'undefined') {
     if ((window as any).__PREGAME_SCENE_READY) {

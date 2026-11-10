@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect, useRef, memo, type ChangeEvent, type FormEvent } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef, memo, lazy, Suspense, type ChangeEvent, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   type ApplicationFormData,
@@ -12,9 +12,7 @@ import {
 import { submitApplication, submitVideoLink } from './applicationApi';
 import { INDIAN_STATES } from './indiaLocations';
 import { PregameDropdown } from './PregameDropdown';
-import { LegalModal, type LegalDocType } from './LegalModal';
-import { DaresListOverlay } from '../dares/DaresListOverlay';
-import { VideoSubmissionGuideModal } from './VideoSubmissionGuideModal';
+import type { LegalDocType } from './LegalModal';
 import { useExperienceStore } from '../../store/useExperienceStore';
 import { soundManager } from '../../lib/soundManager';
 import {
@@ -26,6 +24,14 @@ import {
 import './application.css';
 
 const STATE_OPTIONS = INDIAN_STATES.map((s) => s.name);
+
+// The form shell can be opened without paying the download/parse cost of its
+// optional overlays. Import each only when the corresponding UI is requested.
+const LegalModal = lazy(() => import('./LegalModal').then((m) => ({ default: m.LegalModal })));
+const DaresListOverlay = lazy(() => import('../dares/DaresListOverlay').then((m) => ({ default: m.DaresListOverlay })));
+const VideoSubmissionGuideModal = lazy(() =>
+  import('./VideoSubmissionGuideModal').then((m) => ({ default: m.VideoSubmissionGuideModal }))
+);
 
 const GENDER_OPTIONS = [
   { value: 'male', label: 'Male' },
@@ -1533,31 +1539,37 @@ export function ApplicationForm({ isOpen, initialShowGuide, onClose }: Applicati
 
       {/* Dedicated Legal Viewer Modal - only mounted when requested */}
       {activeLegalModal && (
-        <LegalModal
-          type={activeLegalModal}
-          onClose={() => {
-            setActiveLegalModal(null);
-            setFormOpen(true);
-            lenis?.stop();
-            document.body.style.overflow = 'hidden';
-          }}
-        />
+        <Suspense fallback={null}>
+          <LegalModal
+            type={activeLegalModal}
+            onClose={() => {
+              setActiveLegalModal(null);
+              setFormOpen(true);
+              lenis?.stop();
+              document.body.style.overflow = 'hidden';
+            }}
+          />
+        </Suspense>
       )}
 
       {/* PREGAME Dares List Overlay - only mounted when requested */}
       {isDaresOverlayOpen && (
-        <DaresListOverlay
-          isOpen={isDaresOverlayOpen}
-          onClose={() => setIsDaresOverlayOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <DaresListOverlay
+            isOpen={isDaresOverlayOpen}
+            onClose={() => setIsDaresOverlayOpen(false)}
+          />
+        </Suspense>
       )}
 
       {/* PREGAME Official Video Submission Guide PDF Viewer */}
       {isUploadInstructionsOpen && (
-        <VideoSubmissionGuideModal
-          isOpen={isUploadInstructionsOpen}
-          onClose={() => setIsUploadInstructionsOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <VideoSubmissionGuideModal
+            isOpen={isUploadInstructionsOpen}
+            onClose={() => setIsUploadInstructionsOpen(false)}
+          />
+        </Suspense>
       )}
     </div>,
     document.body

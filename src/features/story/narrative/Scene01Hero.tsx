@@ -26,7 +26,20 @@ export function Scene01Hero() {
   useEffect(() => {
     const handleSceneReady = () => {
       if (typeof window !== 'undefined') {
-        (window as any).__PREGAME_DISMISS_LOADER?.();
+        const dismissAfterWarmup = () => {
+          const warmup = (window as any).__PREGAME_INITIAL_WARMUP;
+          if (warmup && typeof warmup.finally === 'function') {
+            void warmup.finally(() => (window as any).__PREGAME_DISMISS_LOADER?.());
+            return;
+          }
+
+          // The scene-ready frame can beat the pipeline effect by a tick.
+          window.addEventListener('pregame:initial-warmup-ready', () => {
+            (window as any).__PREGAME_DISMISS_LOADER?.();
+          }, { once: true });
+        };
+
+        dismissAfterWarmup();
       }
     };
 

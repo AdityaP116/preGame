@@ -20,7 +20,6 @@ export function HeroCopy() {
         if (!cancelled) {
           (window as any).__PREGAME_HERO_COPY_READY = true;
           window.dispatchEvent(new Event('pregame:hero-copy-ready'));
-          (window as any).__PREGAME_DISMISS_LOADER?.();
         }
       };
 
