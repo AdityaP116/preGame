@@ -1629,10 +1629,23 @@ textarea {
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
 
-  .nav-menu-panel {
+  .nav-menu-panel,
+  .nav-glass-panel {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: rgba(14, 14, 16, 0.97);
+  }
+
+  .nav-capsule--apply {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: linear-gradient(135deg, rgba(225, 6, 0, 0.96) 0%, rgba(185, 4, 0, 0.98) 100%);
+  }
+
+  .pg-swipe-guidance {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: rgba(10, 10, 10, 0.92) !important;
   }
 
   .hero-cta__icon-badge {
@@ -1793,4 +1806,4 @@ textarea {
   user-select: none !important;
   -webkit-user-select: none !important;
   -webkit-touch-callout: none !important;
-}
+}

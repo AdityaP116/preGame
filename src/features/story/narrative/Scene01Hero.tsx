@@ -90,9 +90,9 @@ export function Scene01Hero() {
           gap: 10,
           padding: '8px 18px',
           borderRadius: 9999,
-          background: 'rgba(10, 10, 10, 0.75)',
+          background: isMobile ? 'rgba(10, 10, 10, 0.92)' : 'rgba(10, 10, 10, 0.75)',
           border: '1px solid rgba(255, 255, 255, 0.12)',
-          backdropFilter: 'blur(8px)',
+          backdropFilter: isMobile ? 'none' : 'blur(8px)',
         }}
       >
         <span
