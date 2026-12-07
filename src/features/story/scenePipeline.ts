@@ -28,29 +28,13 @@ const pipeline: PipelineState = {
   camera: null,
 };
 
-// Low-priority image pre-decoder off the main thread
+// Low-priority image pre-fetcher to warm the HTTP cache off the critical path
 export async function preloadImageOffThread(url: string): Promise<void> {
   if (typeof window === 'undefined') return;
   try {
-    if ('createImageBitmap' in window) {
-      const response = await fetch(url, { priority: 'low' } as RequestInit);
-      if (response.ok) {
-        const blob = await response.blob();
-        const bitmap = await createImageBitmap(blob);
-        // Bitmap decoded off-thread and cached in browser memory
-        if (bitmap.close) bitmap.close();
-      }
-    } else {
-      const img = new Image();
-      img.decoding = 'async';
-      (img as any).fetchPriority = 'low';
-      img.src = url;
-      if (typeof img.decode === 'function') {
-        await img.decode();
-      }
-    }
+    await fetch(url, { priority: 'low' } as RequestInit);
   } catch {
-    // Non-blocking fallback if network or format decoding fails
+    // Non-blocking fallback if network fails
   }
 }
 
@@ -136,28 +120,43 @@ export function initScenePipeline(): () => void {
   if (initialized) return () => {};
   initialized = true;
 
-  // Warm the first reveal sequence while the startup loader is visible. The
-  // page still has a hard loader fallback so a slow/offline asset cannot trap
-  // the visitor indefinitely.
-  const warmInitialReveal = () => {
-    const initialWarmup = warmScene(1)
-      .then(() => warmScene(2))
-      .then(() => warmScene(3));
-    (window as any).__PREGAME_INITIAL_WARMUP = initialWarmup;
-    void initialWarmup.finally(() => {
-      window.dispatchEvent(new Event('pregame:initial-warmup-ready'));
-    });
+  let cancelled = false;
+  let enabled = false;
+  let delayTimer: ReturnType<typeof setTimeout> | null = null;
+  let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+  let idleId: number | null = null;
+
+  const runInitialWarmup = () => {
+    if (cancelled) return;
+    enabled = true;
+    void warmScene(1)
+      .then(() => (cancelled ? undefined : warmScene(2)))
+      .then(() => (cancelled ? undefined : warmScene(3)));
   };
+
+  const scheduleAfterSceneReady = () => {
+    if (cancelled) return;
+    delayTimer = setTimeout(() => {
+      if (cancelled) return;
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        idleId = (window as any).requestIdleCallback(runInitialWarmup, { timeout: 5000 });
+      } else {
+        fallbackTimer = setTimeout(runInitialWarmup, 1500);
+      }
+    }, 1500);
+  };
+
   if (typeof window !== 'undefined') {
     if ((window as any).__PREGAME_SCENE_READY) {
-      warmInitialReveal();
+      scheduleAfterSceneReady();
     } else {
-      window.addEventListener('pregame:scene-ready', warmInitialReveal, { once: true });
+      window.addEventListener('pregame:scene-ready', scheduleAfterSceneReady, { once: true });
     }
   }
 
-  // Driven by transient store subscriptions (0 React re-renders)
+  // Driven by transient store subscriptions (0 React re-renders), gated until warmup begins
   const unsubscribe = useExperienceStore.subscribe((state) => {
+    if (!enabled || cancelled) return;
     const current = state.activeSceneIndex;
     const next = current + 1;
     if (next <= 5 && !pipeline.warmedScenes.has(next)) {
@@ -166,9 +165,16 @@ export function initScenePipeline(): () => void {
   });
 
   return () => {
+    cancelled = true;
+    enabled = false;
     unsubscribe();
+    if (delayTimer !== null) clearTimeout(delayTimer);
+    if (fallbackTimer !== null) clearTimeout(fallbackTimer);
+    if (idleId !== null && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+      (window as any).cancelIdleCallback(idleId);
+    }
     if (typeof window !== 'undefined') {
-      window.removeEventListener('pregame:scene-ready', warmInitialReveal);
+      window.removeEventListener('pregame:scene-ready', scheduleAfterSceneReady);
     }
     initialized = false;
   };

@@ -24,41 +24,26 @@ export function Scene01Hero() {
   const indicatorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleSceneReady = () => {
-      if (typeof window !== 'undefined') {
-        const dismissAfterWarmup = () => {
-          const warmup = (window as any).__PREGAME_INITIAL_WARMUP;
-          if (warmup && typeof warmup.finally === 'function') {
-            void warmup.finally(() => (window as any).__PREGAME_DISMISS_LOADER?.());
-            return;
-          }
+    if (typeof window === 'undefined') return;
 
-          // The scene-ready frame can beat the pipeline effect by a tick.
-          window.addEventListener('pregame:initial-warmup-ready', () => {
-            (window as any).__PREGAME_DISMISS_LOADER?.();
-          }, { once: true });
-        };
-
-        dismissAfterWarmup();
-      }
+    const dismiss = () => {
+      (window as any).__PREGAME_DISMISS_LOADER?.();
     };
 
-    // If GPU warm-up already finished, dismiss immediately
-    if (typeof window !== 'undefined' && (window as any).__PREGAME_SCENE_READY) {
-      handleSceneReady();
+    // If first 3D frame already rendered, dismiss immediately
+    if ((window as any).__PREGAME_SCENE_READY) {
+      dismiss();
       return;
     }
 
-    // Dismiss overlay once GPU warm-up completes and Scene 01 is fully ready
-    window.addEventListener('pregame:scene-ready', handleSceneReady, { once: true });
+    // Dismiss overlay once Scene 01 renders its first 3D frame
+    window.addEventListener('pregame:scene-ready', dismiss, { once: true });
 
-    // Safety fallback (8000ms) only in case WebGL initialization fails or hangs
-    const fallbackTimer = setTimeout(() => {
-      handleSceneReady();
-    }, 8000);
+    // Safety fallback (4000ms) in case WebGL initialization fails or hangs
+    const fallbackTimer = setTimeout(dismiss, 4000);
 
     return () => {
-      window.removeEventListener('pregame:scene-ready', handleSceneReady);
+      window.removeEventListener('pregame:scene-ready', dismiss);
       clearTimeout(fallbackTimer);
     };
   }, []);
