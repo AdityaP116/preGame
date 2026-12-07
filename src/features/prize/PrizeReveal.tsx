@@ -176,11 +176,11 @@ function PremiumHeadline() {
 export function preloadPrizeAssets(isMobile = false) {
   if (typeof window === 'undefined') return;
   const path = isMobile
-    ? '/assets/brand/grand-prize-transparent-mobile.png'
-    : '/assets/brand/grand-prize-transparent.png';
+    ? '/assets/brand/grand-prize-transparent-mobile.webp'
+    : '/assets/brand/grand-prize-transparent.webp';
   try {
     useTexture.preload(path);
-    useTexture.preload('/assets/brand/grand-prize-text.png');
+    useTexture.preload('/assets/brand/grand-prize-text.webp');
   } catch {
     // Graceful fallback
   }
@@ -224,8 +224,8 @@ export function PrizeReveal() {
   }, []);
 
   const prizeTexturePath = isMobile
-    ? '/assets/brand/grand-prize-transparent-mobile.png'
-    : '/assets/brand/grand-prize-transparent.png';
+    ? '/assets/brand/grand-prize-transparent-mobile.webp'
+    : '/assets/brand/grand-prize-transparent.webp';
   const grandPrizeTexture = useTexture(prizeTexturePath);
 
   grandPrizeTexture.colorSpace =
@@ -254,7 +254,7 @@ export function PrizeReveal() {
 
   const grandPrizeTextTexture =
     useTexture(
-      '/assets/brand/grand-prize-text.png',
+      '/assets/brand/grand-prize-text.webp',
     );
 
   grandPrizeTextTexture.colorSpace =

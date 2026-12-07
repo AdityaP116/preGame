@@ -25,8 +25,8 @@ export function HeroLogo() {
   const isMobile = deviceClass === 'mobile';
 
   const logoTexturePath = isMobile
-    ? '/assets/brand/pregame-logo-mobile.png'
-    : '/assets/brand/pregame-logo.png';
+    ? '/assets/brand/pregame-logo-mobile.webp'
+    : '/assets/brand/pregame-logo.webp';
   const texture = useTexture(logoTexturePath);
 
   texture.colorSpace =

@@ -62,9 +62,9 @@ const SCENE_MODULE_LOADERS: Record<number, () => Promise<any>> = {
 const SCENE_ASSET_URLS: Record<number, string[]> = {
   1: [
     typeof window !== 'undefined' && window.innerWidth <= 768
-      ? '/assets/brand/grand-prize-transparent-mobile.png'
-      : '/assets/brand/grand-prize-transparent.png',
-    '/assets/brand/grand-prize-text.png',
+      ? '/assets/brand/grand-prize-transparent-mobile.webp'
+      : '/assets/brand/grand-prize-transparent.webp',
+    '/assets/brand/grand-prize-text.webp',
   ],
 };
 
