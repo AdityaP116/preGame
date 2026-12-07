@@ -13,15 +13,20 @@ export default defineConfig({
         manualChunks(id) {
           const normalized = id.replace(/\\/g, '/');
           if (
+            /\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|zustand)\//.test(normalized) ||
+            normalized.includes('vite/preload-helper')
+          ) {
+            return 'react-vendor';
+          }
+          if (
             normalized.includes('/node_modules/three/') ||
-            normalized.includes('/node_modules/@react-three/fiber/') ||
-            normalized.includes('/node_modules/@react-three/drei/') ||
-            normalized.includes('/node_modules/@react-three/postprocessing/') ||
+            normalized.includes('/node_modules/@react-three/') ||
             normalized.includes('/node_modules/postprocessing/') ||
             normalized.includes('/node_modules/three-stdlib/')
           ) {
             return 'three-vendor';
           }
+          return undefined;
         },
       },
     },
