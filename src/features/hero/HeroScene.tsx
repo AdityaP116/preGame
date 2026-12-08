@@ -19,12 +19,29 @@ import { initScenePipeline, registerPipelineRenderer } from '../story/scenePipel
  * - Renders every frame at the native refresh rate on both desktop and mobile.
  * - When the page/tab is backgrounded (document.hidden), skips rendering completely (0% CPU/GPU).
  */
-function RenderController() {
+const RENDERED_SCENES = new Set([0, 1, 3]);
+const MOBILE_FRAME_INTERVAL = 1000 / 30;
+
+function RenderController({ isMobile }: { isMobile: boolean }) {
   const renderedOnce = useRef(false);
+  const lastRenderTimeRef = useRef(0);
 
   useFrame((state) => {
     if (typeof document !== 'undefined' && document.hidden) {
       return;
+    }
+
+    const activeScene = useExperienceStore.getState().activeSceneIndex;
+    if (!RENDERED_SCENES.has(activeScene)) {
+      return;
+    }
+
+    if (isMobile) {
+      const now = performance.now();
+      if (now - lastRenderTimeRef.current < MOBILE_FRAME_INTERVAL) {
+        return;
+      }
+      lastRenderTimeRef.current = now;
     }
 
     state.gl.setClearColor(0x000000, 0);
@@ -123,7 +140,7 @@ export function HeroScene() {
           <GpuWarmup />
         </Suspense>
         <HeroAtmosphere />
-        <RenderController />
+        <RenderController isMobile={isMobile} />
       </Canvas>
     </div>
   );
