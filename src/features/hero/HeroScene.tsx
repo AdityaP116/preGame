@@ -96,7 +96,7 @@ export function HeroScene() {
       <Canvas
         shadows={!isMobile}
         frameloop={formOpen ? 'never' : 'always'}
-        dpr={isMobile ? [1, 1.5] : [1, 1.5]}
+        dpr={isMobile ? [1, 1.25] : [1, 1.5]}
         camera={{
           position: camera.position,
           fov: camera.fov,
@@ -104,7 +104,7 @@ export function HeroScene() {
           far: camera.far,
         }}
         gl={{
-          antialias: true,
+          antialias: !isMobile,
           alpha: true,
           powerPreference: 'high-performance',
           stencil: false,

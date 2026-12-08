@@ -381,74 +381,77 @@ export function HeroParticles() {
 
     const speedMult = isMobile ? 2.0 : 1.0;
 
-    particleData.forEach(
-      (particle, index) => {
-        particle.x +=
-          (particle.vx +
-          Math.sin(
-            time * 0.25 +
-            particle.phase,
-          ) *
-            0.0007) * speedMult;
+    const count = particleData.length;
+    const t25 = time * 0.25;
+    const t35 = time * 0.35;
 
-        particle.y +=
-          (particle.vy +
-          Math.sin(
-            time * 0.35 +
-            particle.phase,
-          ) *
-            0.0012) * speedMult;
+    for (let index = 0; index < count; index += 1) {
+      const particle = particleData[index];
+      particle.x +=
+        (particle.vx +
+        Math.sin(
+          t25 +
+          particle.phase,
+        ) *
+          0.0007) * speedMult;
 
-        particle.z +=
-          particle.vz;
+      particle.y +=
+        (particle.vy +
+        Math.sin(
+          t35 +
+          particle.phase,
+        ) *
+          0.0012) * speedMult;
 
-        /*
-         * Slow upward drift wrapping across full spatial flight path down to Villa Party level.
-         */
-        if (
-          particle.y > 8.5
-        ) {
-          particle.y = -23.5;
+      particle.z +=
+        particle.vz;
 
-          particle.x =
-            THREE.MathUtils.randFloat(
-              -8.5,
-              8.5,
-            );
-        }
+      /*
+       * Slow upward drift wrapping across full spatial flight path down to Villa Party level.
+       */
+      if (
+        particle.y > 8.5
+      ) {
+        particle.y = -23.5;
 
-        /*
-         * Horizontal recycling.
-         */
-        if (
-          particle.x > 8.5
-        ) {
-          particle.x = -8.5;
-        }
+        particle.x =
+          THREE.MathUtils.randFloat(
+            -8.5,
+            8.5,
+          );
+      }
 
-        if (
-          particle.x < -8.5
-        ) {
-          particle.x = 8.5;
-        }
+      /*
+       * Horizontal recycling.
+       */
+      if (
+        particle.x > 8.5
+      ) {
+        particle.x = -8.5;
+      }
 
-        /*
-         * Depth recycling.
-         */
-        if (
-          particle.z > 2
-        ) {
-          particle.z = -4.8;
-        }
+      if (
+        particle.x < -8.5
+      ) {
+        particle.x = 8.5;
+      }
 
-        position.setXYZ(
-          index,
-          particle.x,
-          particle.y,
-          particle.z,
-        );
-      },
-    );
+      /*
+       * Depth recycling.
+       */
+      if (
+        particle.z > 2
+      ) {
+        particle.z = -4.8;
+      }
+
+      position.setXYZ(
+        index,
+        particle.x,
+        particle.y,
+        particle.z,
+      );
+    }
 
     position.needsUpdate = true;
 

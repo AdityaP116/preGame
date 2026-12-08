@@ -270,21 +270,58 @@ export function useStoryRunwayScroll(
       let isCTATouch = false;
       let isSwipeBusy = false;
 
-      const step = () => {
+      let lastStepTime = 0;
+
+      const syncSceneIndex = () => {
+        let closestIndex = 0;
+        let minDiff = Infinity;
+        for (let i = 0; i < MOBILE_TARGETS.length; i++) {
+          const diff = Math.abs(MOBILE_TARGETS[i] - targetProgress);
+          if (diff < minDiff) {
+            minDiff = diff;
+            closestIndex = i;
+          }
+        }
+
+        if (closestIndex !== mobileSceneIndex) {
+          const clampedIndex = swipeStartSceneIndex <= 1
+            ? Math.max(0, Math.min(swipeStartSceneIndex + 1, closestIndex))
+            : closestIndex;
+          if (clampedIndex !== mobileSceneIndex) {
+            mobileSceneIndex = clampedIndex;
+            const targetStep = mobileSceneIndex >= 3 && mobileSceneIndex <= 6
+              ? mobileSceneIndex - 3
+              : mobileSceneIndex < 3 ? 0 : 3;
+            if (useExperienceStore.getState().scene04MobileStep !== targetStep) {
+              useExperienceStore.getState().setScene04MobileStep(targetStep);
+            }
+          }
+        }
+      };
+
+      const step = (now: number) => {
+        const dt = lastStepTime ? Math.min(now - lastStepTime, 50) : 16.667;
+        lastStepTime = now;
+        const k = 1 - Math.pow(1 - 0.12, dt / 16.667);
+
         const diff = targetProgress - mobileCurrentProgress;
         if (Math.abs(diff) > 0.0001) {
-          mobileCurrentProgress += diff * 0.12;
+          mobileCurrentProgress += diff * k;
+          syncSceneIndex();
           update();
           mobileRafId = requestAnimationFrame(step);
         } else {
           mobileCurrentProgress = targetProgress;
+          syncSceneIndex();
           update();
+          lastStepTime = 0;
           mobileRafId = null;
         }
       };
 
       const startRaf = () => {
         if (mobileRafId === null) {
+          lastStepTime = performance.now();
           mobileRafId = requestAnimationFrame(step);
         }
       };
@@ -490,31 +527,6 @@ export function useStoryRunwayScroll(
         targetProgress = Math.max(0, Math.min(1, targetProgress));
         
         startRaf();
-
-        let closestIndex = 0;
-        let minDiff = Infinity;
-        for (let i = 0; i < MOBILE_TARGETS.length; i++) {
-          const diff = Math.abs(MOBILE_TARGETS[i] - targetProgress);
-          if (diff < minDiff) {
-            minDiff = diff;
-            closestIndex = i;
-          }
-        }
-        
-        if (closestIndex !== mobileSceneIndex) {
-          const clampedIndex = swipeStartSceneIndex <= 1
-            ? Math.max(0, Math.min(swipeStartSceneIndex + 1, closestIndex))
-            : closestIndex;
-          if (clampedIndex !== mobileSceneIndex) {
-            mobileSceneIndex = clampedIndex;
-            const targetStep = mobileSceneIndex >= 3 && mobileSceneIndex <= 6
-              ? mobileSceneIndex - 3
-              : mobileSceneIndex < 3 ? 0 : 3;
-            if (useExperienceStore.getState().scene04MobileStep !== targetStep) {
-              useExperienceStore.getState().setScene04MobileStep(targetStep);
-            }
-          }
-        }
       };
 
       const handleTouchEnd = () => {

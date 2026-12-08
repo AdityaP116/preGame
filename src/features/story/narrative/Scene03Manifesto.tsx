@@ -428,10 +428,11 @@ export function Scene03Manifesto() {
           maxWidth: '92vw',
           padding: isMobile ? '12px 18px' : '20px 36px',
           borderRadius: 20,
-          background:
-            'radial-gradient(ellipse at center, rgba(3, 3, 3, 0.82) 0%, rgba(3, 3, 3, 0.45) 60%, transparent 100%)',
-          backdropFilter: 'blur(14px)',
-          WebkitBackdropFilter: 'blur(14px)',
+          background: isMobile
+            ? 'radial-gradient(ellipse at center, rgba(3, 3, 3, 0.94) 0%, rgba(3, 3, 3, 0.72) 60%, transparent 100%)'
+            : 'radial-gradient(ellipse at center, rgba(3, 3, 3, 0.82) 0%, rgba(3, 3, 3, 0.45) 60%, transparent 100%)',
+          backdropFilter: isMobile ? 'none' : 'blur(14px)',
+          WebkitBackdropFilter: isMobile ? 'none' : 'blur(14px)',
           willChange: 'transform, opacity',
         }}
       >
@@ -731,11 +732,11 @@ export function Scene03Manifesto() {
               gap: 11,
               padding: '11px 22px',
               borderRadius: 9999,
-              background: 'rgba(10, 10, 10, 0.86)',
+              background: isMobile ? 'rgba(10, 10, 10, 0.94)' : 'rgba(10, 10, 10, 0.86)',
               border: '1px solid rgba(255, 255, 255, 0.20)',
               boxShadow: '0 4px 20px rgba(0, 0, 0, 0.6), 0 0 14px rgba(225, 6, 0, 0.15)',
-              backdropFilter: 'blur(10px)',
-              WebkitBackdropFilter: 'blur(10px)',
+              backdropFilter: isMobile ? 'none' : 'blur(10px)',
+              WebkitBackdropFilter: isMobile ? 'none' : 'blur(10px)',
             }}
           >
             <span

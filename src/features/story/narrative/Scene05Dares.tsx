@@ -624,8 +624,8 @@ export function Scene05Dares() {
                     : `translate3d(calc(${d.toFixed(3)} * var(--card-stride)), 0, ${translateZ.toFixed(1)}px) scale(${scale.toFixed(3)}) rotateY(${rotateY.toFixed(2)}deg)`,
                   opacity: cardOpacity,
                   zIndex,
-                  backdropFilter: 'blur(20px)',
-                  WebkitBackdropFilter: 'blur(20px)',
+                  backdropFilter: isMobile ? 'none' : 'blur(20px)',
+                  WebkitBackdropFilter: isMobile ? 'none' : 'blur(20px)',
                   pointerEvents: isCenterActive && cardOpacity > 0.4 ? 'auto' : 'none',
                   userSelect: 'none',
                   WebkitUserSelect: 'none',
@@ -1004,8 +1004,8 @@ export function Scene05Dares() {
               borderRadius: 9999,
               background: 'rgba(10, 10, 10, 0.94)',
               border: '1px solid rgba(255, 255, 255, 0.12)',
-              backdropFilter: 'blur(8px)',
-              WebkitBackdropFilter: 'blur(8px)',
+              backdropFilter: isMobile ? 'none' : 'blur(8px)',
+              WebkitBackdropFilter: isMobile ? 'none' : 'blur(8px)',
             }}
           >
             <span

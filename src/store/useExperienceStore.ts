@@ -119,11 +119,7 @@ export const useExperienceStore =
         sceneLocalProgress: Math.max(0, Math.min(1, progress)),
       }),
 
-    setStoryMetrics: (metrics) =>
-      set((state) => ({
-        ...state,
-        ...metrics,
-      })),
+    setStoryMetrics: (metrics) => set(metrics),
       
     setScene03MobileIndex: (index) =>
       set({
